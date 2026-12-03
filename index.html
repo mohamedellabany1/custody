@@ -79,7 +79,7 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 .prev{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-top:8px}.prev img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .warn{color:var(--warn);background:var(--warnbg);border-radius:8px;padding:8px 12px;font-size:13.5px;margin:0}
 .err{color:var(--bad);font-size:13.5px;margin:0}
-#toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;background:#0F1B2D;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;text-align:center;line-height:1.5;border-radius:16px!important;z-index:50;background:#0F1B2D;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 #box img{max-width:100%;max-height:75vh;display:block;margin:auto;border-radius:8px}
 #stage{position:fixed;left:-12000px;top:0}
@@ -216,7 +216,7 @@ const r2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
 const fmt=n=>{const v=r2(n),t=Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});return v<0?'('+t+')':t};
 const num=v=>{const s=String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫,]/g,'.').replace(/[^\d.]/g,'');const n=parseFloat(s);return isFinite(n)?n:NaN};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)};
+const toast=(t,ms)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),ms||2600)};
 const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
 
 let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
@@ -325,7 +325,8 @@ async function addEntry(e){
   await syncParent(viewUid,entries.filter(x=>x.id!==ref.id).concat([{...e,id:ref.id}]));
 }
 
-function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block('حسابك لا يملك صلاحية التسجيل في هذه الصفحة، ولم يُحفظ ما كتبته. اطلب من المحاسب أن يضيفك بصلاحية تسمح بالتسجيل.'),0);return e?.code==='invalid_argument'?'ليس لديك صلاحية الإضافة. اطلب من المحاسب مشاركة الصفحة معك بصلاحية «مساهم».':e?.code==='quota_exceeded'?'امتلأت مساحة التخزين. تواصل مع المحاسب.':'تعذّر الحفظ، حاول مرة أخرى.'}
+function upMsg(x){const c=x?.code||'';return c==='too_large'?'الملف أكبر من 20 ميجابايت.':c==='unsupported_type'?'نوع الملف غير مدعوم.':c==='quota_or_state'?'مساحة المرفقات امتلأت، بلّغ المحاسب.':c==='rate_limited'?'محاولات كثيرة، انتظر دقيقة.':c==='upstream_auth'?'أعد فتح الصفحة وسجّل الدخول.':'تعذّر رفع الملف'+(c?' ('+c+')':'')+'.'}
+function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block('حسابك لا يملك صلاحية التسجيل في هذه الصفحة، ولم يُحفظ ما كتبته. اطلب من المحاسب أن يضيفك بصلاحية تسمح بالتسجيل.'),0);return e?.code==='invalid_argument'?'ليس لديك صلاحية الإضافة. اطلب من المحاسب مشاركة الصفحة معك بصلاحية «مساهم».':e?.code==='quota_exceeded'?'امتلأت مساحة التخزين. تواصل مع المحاسب.':'تعذّر الحفظ، حاول مرة أخرى'+(e?.code?' ('+e.code+')':'')+'.'}
 
 /* invoice form */
 const vatOn=()=>document.querySelector('input[name=vat]:checked').value==='1';
@@ -336,9 +337,16 @@ function recalc(){const n=num($('#iNet').value),x=split(isNaN(n)?0:n,vatOn());$(
   if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك حفظها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
 $('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
 async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
-async function onFile(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
-  if(f.size>40e6){toast('الملف كبير جدًا');return}
-  const blob=await shrink(f);pending={blob,name:f.name,type:blob.type||f.type};keepAtt=false;
+const OKT=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
+const EXT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heic'};
+const typeOf=(b,name)=>{const t=(b.type||'').split(';')[0].trim().toLowerCase();if(OKT.includes(t))return t;return EXT[(String(name).split('.').pop()||'').toLowerCase()]||t};
+const attErr=m=>{const e=$('#invErr');e.hidden=false;e.textContent=m};
+async function onFile(ev){$('#invErr').hidden=true;const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
+  let blob=await shrink(f),type=typeOf(blob,f.name);
+  if(blob===f&&type.startsWith('image/')&&!OKT.includes(type)){attErr('صيغة الصورة غير مدعومة. صوّرها من زر «تصوير الفاتورة» أو اختر صورة JPG أو PDF.');return}
+  if(!OKT.includes(type)){attErr('نوع الملف غير مدعوم. اختر صورة أو ملف PDF.');return}
+  if(blob.size>20*1024*1024){attErr('الملف أكبر من 20 ميجابايت. صوّر الفاتورة بدل الملف، أو اختر ملفًا أصغر.');return}
+  pending={blob,name:f.name,type};keepAtt=false;
   const p=$('#attPrev');p.hidden=false;
   p.innerHTML=(pending.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'')+`<span>${esc(f.name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
   $('#attX').onclick=()=>{pending=null;p.hidden=true;p.innerHTML=''}}
@@ -365,12 +373,15 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   err.hidden=false;
   if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب مبلغ الفاتورة.';return}
   err.hidden=true;const b=$('#bPost'),lbl=b.textContent;b.disabled=true;b.textContent='جارٍ الحفظ…';
-  const x=split(n,vatOn()),e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:x.net,vatOn:vatOn(),vat:x.vat,total:x.total};
+  let attFail='';const x=split(n,vatOn()),e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:x.net,vatOn:vatOn(),vat:x.vat,total:x.total};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
-      else if(assets){const a=await assets.upload(pending.blob);e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
-      else toast('رفع المرفقات غير متاح لك، حُفظت الفاتورة بدون مرفق')}
-    const wasEdit=!!editId;await saveEntry(e);$('#dInv').close();toast(wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة');
+      else if(assets){try{let a;try{a=await assets.upload(pending.blob,{type:pending.type})}catch(x){if(x?.code!=='store_unavailable')throw x;await new Promise(r=>setTimeout(r,1500));a=await assets.upload(pending.blob,{type:pending.type})}
+          e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
+        catch(x){attFail=upMsg(x)}}
+      else attFail='رفع المرفقات غير متاح لحسابك.'}
+    const wasEdit=!!editId;await saveEntry(e);$('#dInv').close();
+    if(attFail)toast((wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة')+' بدون المرفق: '+attFail+' أضفه لاحقًا من «تعديل».',8000);else toast(wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة');
   }catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false;b.textContent=lbl}});
 
 $('#nInv').onclick=()=>$('#bInv').click();$('#nRec').onclick=()=>$('#bRec').click();$('#nView').onclick=()=>$('#bView').click();
