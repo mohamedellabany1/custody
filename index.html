@@ -72,8 +72,8 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 .seg .o{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;cursor:pointer;font-size:14.5px}
 .seg label:has(input:checked){border-color:var(--teal);background:var(--tint);color:var(--ink);font-weight:600}
-.calc{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--tint);border-radius:10px;padding:10px 14px}
-.calc span{display:block;font-size:12.5px;color:var(--mute)}.calc b{font-size:20px;color:var(--ink)}
+.calc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--tint);border-radius:10px;padding:10px 14px}
+.calc span{display:block;font-size:12.5px;color:var(--mute)}.calc b{font-size:18px;color:var(--ink)}
 .attb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btn2{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px dashed var(--teal);border-radius:10px;color:var(--teal);font-weight:600;cursor:pointer;font-size:14.5px}
 .prev{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-top:8px}.prev img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
@@ -170,9 +170,9 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <label class="f">التاريخ<input type="date" id="iDate" required></label>
 <label class="f"><span>رقم الفاتورة <span class="opt">(إن وجد)</span></span><input id="iNo" autocomplete="off"></label>
 <label class="f">البيان<input id="iDesc" required maxlength="160" placeholder="مثال: أدوات مكتبية"></label>
-<label class="f">المبلغ بدون ضريبة (ر.س)<input id="iNet" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+<label class="f"><span id="amtL">المبلغ شامل الضريبة (ر.س)</span><input id="iNet" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
 <fieldset class="seg"><legend>هل بالفاتورة ضريبة قيمة مضافة؟</legend><div class="o"><label><input type="radio" name="vat" value="1" checked>نعم، 15%</label><label><input type="radio" name="vat" value="0">لا، بدون ضريبة</label></div></fieldset>
-<div class="calc"><div><span>الضريبة</span><b class="num" id="oVat">0.00</b></div><div><span>الإجمالي</span><b class="num" id="oTot">0.00</b></div></div>
+<div class="calc"><div><span>قبل الضريبة</span><b class="num" id="oNet">0.00</b></div><div><span>الضريبة 15%</span><b class="num" id="oVat">0.00</b></div><div><span>الإجمالي</span><b class="num" id="oTot">0.00</b></div></div>
 <div><div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:6px">المرفق</div><div class="attb"><label class="btn2">تصوير الفاتورة<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label><label class="btn2">اختيار ملف<input type="file" accept="image/*,application/pdf" id="fPick" hidden></label></div><div class="prev" id="attPrev" hidden></div></div>
 <p class="warn" id="invWarn" hidden></p><p class="err" id="invErr" hidden></p>
 <div class="acts"><button class="pri" id="bPost">ترحيل</button><button type="button" class="ghost" data-close>إلغاء</button></div>
@@ -329,8 +329,10 @@ function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block
 
 /* invoice form */
 const vatOn=()=>document.querySelector('input[name=vat]:checked').value==='1';
-function recalc(){const n=num($('#iNet').value),v=isNaN(n)?0:(vatOn()?r2(n*.15):0);$('#oVat').textContent=fmt(v);$('#oTot').textContent=fmt((isNaN(n)?0:n)+v);
-  const tot=(isNaN(n)?0:n)+v,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value&&e.id!==editId)).bal,w=$('#invWarn');
+const split=(t,on)=>{t=r2(t);const v=on?r2(t*15/115):0;return{total:t,vat:v,net:r2(t-v)}};
+function recalc(){const n=num($('#iNet').value),x=split(isNaN(n)?0:n,vatOn());$('#oNet').textContent=fmt(x.net);$('#oVat').textContent=fmt(x.vat);$('#oTot').textContent=fmt(x.total);
+  $('#amtL').textContent=vatOn()?'المبلغ شامل الضريبة (ر.س)':'المبلغ (ر.س)';
+  const tot=x.total,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value&&e.id!==editId)).bal,w=$('#invWarn');
   if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك حفظها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
 $('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
 async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
@@ -346,7 +348,7 @@ function openInv(e){const f=$('#fInv');f.reset();editId=e?e.id:null;pending=null
   if(e)curCo=coOf(e);fillCo('#iCo');$('#invErr').hidden=true;
   $('#invH').textContent=e?'تعديل فاتورة':'إضافة فاتورة';$('#bPost').textContent=e?'حفظ التعديل':'ترحيل';
   const p=$('#attPrev');p.hidden=true;p.innerHTML='';
-  if(e){$('#iDate').value=e.date||'';$('#iNo').value=e.invNo||'';$('#iDesc').value=e.desc||'';$('#iNet').value=e.net;
+  if(e){$('#iDate').value=e.date||'';$('#iNo').value=e.invNo||'';$('#iDesc').value=e.desc||'';$('#iNet').value=e.total;
     document.querySelector(`input[name=vat][value="${e.vatOn===false||(!e.vat&&e.vatOn!==true)?0:1}"]`).checked=true;
     if(e.attachId||e.attachUrl){keepAtt=true;p.hidden=false;p.innerHTML=`<span>يوجد مرفق محفوظ</span><button type="button" class="lnk" data-att="${esc(e.id)}">عرض</button><button type="button" class="del" id="attX">إزالة</button>`;
       $('#attX').onclick=()=>{keepAtt=false;p.hidden=true;p.innerHTML=''}}}
@@ -361,9 +363,9 @@ $('#bInv').onclick=()=>{if(needName())return;if(needCo(()=>$('#bInv').click()))r
 $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   const err=$('#invErr'),n=num($('#iNet').value),desc=$('#iDesc').value.trim(),date=$('#iDate').value;
   err.hidden=false;
-  if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب المبلغ بدون ضريبة.';return}
+  if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب مبلغ الفاتورة.';return}
   err.hidden=true;const b=$('#bPost'),lbl=b.textContent;b.disabled=true;b.textContent='جارٍ الحفظ…';
-  const v=vatOn()?r2(n*.15):0,e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:r2(n),vatOn:vatOn(),vat:v,total:r2(n+v)};
+  const x=split(n,vatOn()),e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:x.net,vatOn:vatOn(),vat:x.vat,total:x.total};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
       else if(assets){const a=await assets.upload(pending.blob);e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
