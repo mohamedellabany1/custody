@@ -20,6 +20,13 @@ h1,h2,h3{font-family:Alexandria,'IBM Plex Sans Arabic',sans-serif;color:var(--in
 .top h1{color:#fff;font-size:22px}.who{color:#9FB6C3;font-size:14px}
 #tabs{display:flex;gap:6px}#tabs button{background:transparent;border:1px solid #2E4256;color:#C9D7DF;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:38px;cursor:pointer}
 #tabs button[aria-pressed=true]{background:#5FB7C6;border-color:#5FB7C6;color:#0F1B2D;font-weight:600}
+.cos{max-width:980px;margin:14px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.co{flex:none;display:grid;text-align:start;gap:0;background:#16263A;border:1px solid #2E4256;color:#C9D7DF;border-radius:10px;padding:7px 14px;min-height:46px;cursor:pointer;font:inherit;font-size:14px}
+.co small{font-size:12px;color:#8FA8B6;direction:ltr;text-align:end}.co[aria-pressed=true]{background:#5FB7C6;border-color:#5FB7C6;color:#0F1B2D;font-weight:600}.co[aria-pressed=true] small{color:#0F1B2D}
+.co.add{border-style:dashed;color:#5FB7C6;align-content:center}.co:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.allco{color:#9FB6C3;font-size:13px;margin-top:10px}
+select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+.person .cl{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;display:grid;gap:2px}.person .cl div{display:flex;justify-content:space-between;gap:8px}
 .bal{max-width:980px;margin:0 auto;padding:22px 0 26px}
 .bal .k{color:#9FB6C3;font-size:14px}.bal .big{font-family:Alexandria,sans-serif;font-weight:700;font-size:clamp(40px,9vw,64px);color:#fff;line-height:1.1}
 .bal .big small{font-size:.38em;color:#9FB6C3;margin-inline-start:6px}
@@ -84,22 +91,24 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><div class="row"><div><h1>نظام العهدة</h1><div class="who" id="who">جارٍ التحميل…</div></div><nav id="tabs" hidden><button data-tab="mine" aria-pressed="true">عهدتي</button><button data-tab="all" aria-pressed="false">كل الموظفين</button></nav></div>
+<div class="cos" id="cos" role="toolbar" aria-label="الشركات"></div>
 <section class="bal" id="bal"><div class="k" id="balK">الباقي معك من العهدة</div><div class="big"><span class="num" id="remain">0.00</span><small>ر.س</small></div><div class="meter"><i id="meter" style="width:0"></i></div>
-<div class="stats"><div>المستلم<b class="num" id="sRec">0.00</b></div><div>المصروف<b class="num" id="sSpent">0.00</b></div><div>الفواتير<b class="num" id="sCount">0</b></div></div></section></header>
+<div class="stats"><div>المستلم<b class="num" id="sRec">0.00</b></div><div>المصروف<b class="num" id="sSpent">0.00</b></div><div>الفواتير<b class="num" id="sCount">0</b></div></div><div class="allco" id="allCo" hidden></div></section></header>
 <main>
 <div id="custView">
-<div class="acts" id="acts"><button class="pri" id="bInv">+ إضافة فاتورة</button><button class="sec" id="bRec">+ استلام عهدة</button><span class="spacer"></span><button class="ghost" id="bBack" hidden>رجوع للقائمة</button></div>
+<div class="acts" id="acts"><button class="pri" id="bInv">+ إضافة فاتورة</button><button class="sec" id="bRec">+ استلام عهدة</button><span class="spacer"></span><button class="ghost" id="bCoDel" hidden>حذف هذه الشركة</button><button class="ghost" id="bBack" hidden>رجوع للقائمة</button></div>
 <div id="blockMsg"></div><div id="status"></div>
 <div class="label" id="labelRow" hidden>الاسم في التقرير:<input id="iLabel" maxlength="60" placeholder="اسم الموظف"><button class="sec" id="bLabel">حفظ</button></div>
 <section class="card"><h2>العهدة المستلمة<span id="recN"></span></h2><div id="recT"></div></section>
 <section class="card"><h2>الفواتير<span>الباقي يُحسب بعد كل فاتورة</span></h2><div id="invT"></div></section>
-<div class="dlbar"><div><b>تنزيل كشف العهدة</b><span>مدين ودائن وصافي، وفي آخره مكان توقيع الموظف والمدير المالي</span></div><div class="acts"><button class="sec" id="bView">عرض التقرير</button><button class="sec" id="bXls">تنزيل Excel</button><button class="pri" id="bPdf">تنزيل PDF</button></div></div>
+<div class="dlbar"><div><b>تنزيل كشف العهدة</b><span>PDF لكل شركة لوحدها · Excel فيه كل الشركات، كل شركة في ورقة</span></div><div class="acts"><button class="sec" id="bView">عرض التقرير</button><button class="sec" id="bXls">تنزيل Excel</button><button class="pri" id="bPdf">تنزيل PDF</button></div></div>
 </div>
 <div id="allView" hidden><h2 style="font-size:18px;margin:4px 0 12px">عُهد الموظفين</h2><div class="people" id="people"></div></div>
 </main>
 
 <dialog id="dInv"><form id="fInv" novalidate>
 <h2>إضافة فاتورة</h2>
+<label class="f">الشركة<select id="iCo"></select></label>
 <label class="f">التاريخ<input type="date" id="iDate" required></label>
 <label class="f"><span>رقم الفاتورة <span class="opt">(إن وجد)</span></span><input id="iNo" autocomplete="off"></label>
 <label class="f">البيان<input id="iDesc" required maxlength="160" placeholder="مثال: أدوات مكتبية"></label>
@@ -113,6 +122,7 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 
 <dialog id="dRec"><form id="fRec" novalidate>
 <h2>استلام عهدة</h2>
+<label class="f">الشركة اللي أرسلت العهدة<select id="rCo"></select></label>
 <label class="f">تاريخ الاستلام<input type="date" id="rDate" required></label>
 <label class="f">المبلغ المستلم (ر.س)<input id="rAmt" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
 <label class="f"><span>ملاحظة <span class="opt">(اختياري)</span></span><input id="rNote" maxlength="120" placeholder="مثال: عهدة شهر نوفمبر"></label>
@@ -126,6 +136,13 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 <label class="f">الاسم الكامل<input id="nName" maxlength="60" autocomplete="name" placeholder="مثال: أحمد محمد علي"></label>
 <p class="err" id="nameErr" hidden></p>
 <div class="acts"><button class="pri" id="bName">متابعة</button><button type="button" class="ghost" id="bSkip" hidden>تخطّي، أنا المحاسب</button></div>
+</form></dialog>
+<dialog id="dCo"><form id="fCo" novalidate>
+<h2>إضافة شركة</h2>
+<p style="margin:0;color:var(--mute);font-size:14.5px">أضف كل شركة أرسلت لك عهدة. كل شركة لها عهدتها ومصروفاتها وكشفها المنفصل.</p>
+<label class="f">اسم الشركة<input id="cName" maxlength="50" placeholder="مثال: جسارة"></label>
+<p class="err" id="coErr" hidden></p>
+<div class="acts"><button class="pri" id="bCoSave">إضافة</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 <dialog id="dView"><div class="vh"><b>عرض التقرير</b><div class="acts"><button class="pri" id="bVPdf">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div><div id="pv"></div></dialog>
 <dialog id="dBox"><div class="dlg"><div id="box"></div><div class="acts"><button class="sec" data-close>إغلاق</button></div></div></dialog>
@@ -146,6 +163,7 @@ const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>n
 let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
 let viewUid=null,entries=[],unE=null,unP=null,unMe=null,people=[],names={},myLabel='',pending=null,delId=null;
 const demoStore={};
+let myCos=[],curCo=null,afterCo=null;
 let canWrite=true,myDocExists=false,nameAsked=false,skipName=false;
 let chain=Promise.resolve();const q=f=>(chain=chain.then(f,f));
 
@@ -156,12 +174,25 @@ function calc(list){
   return{rows,rec,spent,vat,net,bal,n};
 }
 const nameOf=uid=>{const p=people.find(x=>x.id===uid);return (uid===me&&myLabel)||p?.label||names[uid]||'موظف'};
+const coOf=e=>e.co||'_';
+const storedCos=uid=>uid===me?myCos:(people.find(x=>x.id===uid)?.companies||[]);
+function cosOf(uid){const l=[...storedCos(uid)],ids=new Set(l.map(c=>c.id));
+  for(const e of entries){const c=coOf(e);if(!ids.has(c)){ids.add(c);l.push({id:c,name:c==='_'?'عهدة بدون شركة':'شركة'})}}return l}
+const coName=id=>cosOf(viewUid).find(c=>c.id===id)?.name||'';
+const cur=()=>entries.filter(e=>coOf(e)===curCo);
+function fixCo(){const l=cosOf(viewUid);if(!l.some(c=>c.id===curCo))curCo=l[0]?.id||null}
+const sheetSafe=(n,used)=>{let b=String(n).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,28)||'شركة',x=b,i=2;while(used.has(x))x=b.slice(0,25)+' '+i++;used.add(x);return x};
 
 function render(){
-  const t=calc(entries),mine=viewUid===me;
+  fixCo();const cl=cosOf(viewUid),cn=coName(curCo);
+  $('#cos').innerHTML=cl.map(c=>{const r=calc(entries.filter(e=>coOf(e)===c.id));return `<button class="co" data-co="${esc(c.id)}" aria-pressed="${c.id===curCo}">${esc(c.name)}<small>${fmt(r.bal)}</small></button>`}).join('')+(canWrite?'<button class="co add" id="bCoAdd">+ إضافة شركة</button>':'');
+  const all=calc(entries);$('#allCo').hidden=cl.length<2;$('#allCo').textContent='إجمالي كل الشركات: المستلم '+fmt(all.rec)+' · المصروف '+fmt(all.spent)+' · الباقي '+fmt(all.bal)+' ر.س';
+  $('#bCoDel').hidden=!(canWrite&&curCo&&curCo!=='_'&&!cur().length&&storedCos(viewUid).some(c=>c.id===curCo));
+  const t=calc(cur()),mine=viewUid===me;
   $('#remain').textContent=fmt(Math.abs(t.bal));
   $('#bal').classList.toggle('neg',t.bal<0);
   $('#balK').textContent=t.bal<0?(mine?'صرفت أكثر من العهدة · مستحق لك من الشركة':'صرف أكثر من العهدة · مستحق له من الشركة'):(mine?'الباقي معك من العهدة':'الباقي مع '+nameOf(viewUid)+' من العهدة');
+  if(cn)$('#balK').textContent+=' · '+cn;if(!cl.length)$('#balK').textContent='ابدأ بإضافة الشركة اللي أرسلت لك العهدة';
   $('#meter').style.width=(t.rec>0?Math.min(100,t.spent/t.rec*100):0)+'%';
   $('#sRec').textContent=fmt(t.rec);$('#sSpent').textContent=fmt(t.spent);$('#sCount').textContent=t.n;
   $('#who').textContent=(demo?'وضع تجربة · البيانات لا تُحفظ · ':'')+'عهدة: '+nameOf(viewUid);
@@ -175,7 +206,7 @@ function render(){
 function renderPeople(){
   const el=$('#people');
   if(!people.length){el.innerHTML='<div class="empty">لم يسجّل أي موظف عهدة بعد. شارك الصفحة مع الموظفين، وعند أول قيد يظهر هنا.</div>';return}
-  el.innerHTML=[...people].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(p=>`<button class="person" data-uid="${esc(p.id)}"><h3>${esc(nameOf(p.id))}</h3><dl><dt>المستلم</dt><dd class="num">${fmt(p.received||0)}</dd><dt>المصروف</dt><dd class="num">${fmt(p.spent||0)}</dd><dt>الباقي</dt><dd class="num" style="font-weight:600;color:${(p.remaining||0)<0?'var(--warn)':'var(--ink)'}">${fmt(p.remaining||0)}</dd><dt>الفواتير</dt><dd class="num">${p.count||0}</dd></dl></button>`).join('');
+  el.innerHTML=[...people].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(p=>`<button class="person" data-uid="${esc(p.id)}"><h3>${esc(nameOf(p.id))}</h3><dl><dt>المستلم</dt><dd class="num">${fmt(p.received||0)}</dd><dt>المصروف</dt><dd class="num">${fmt(p.spent||0)}</dd><dt>الباقي</dt><dd class="num" style="font-weight:600;color:${(p.remaining||0)<0?'var(--warn)':'var(--ink)'}">${fmt(p.remaining||0)}</dd><dt>الفواتير</dt><dd class="num">${p.count||0}</dd></dl>${(p.companies||[]).length>1?`<div class="cl">${p.companies.map(c=>`<div><span>${esc(c.name)}</span><span class="num">${fmt(p.byCo?.[c.id]?.remaining||0)}</span></div>`).join('')}</div>`:(p.companies||[]).length?`<div class="cl"><div><span>${esc(p.companies[0].name)}</span></div></div>`:''}</button>`).join('');
 }
 
 async function resolveNames(ids){
@@ -184,7 +215,7 @@ async function resolveNames(ids){
 }
 
 function loadCustody(uid){
-  viewUid=uid;entries=[];if(unE)unE();
+  if(viewUid!==uid)curCo=null;viewUid=uid;entries=[];if(unE)unE();
   $('#allView').hidden=true;$('#custView').hidden=false;
   $('#bBack').hidden=!(admin&&uid!==me);$('#labelRow').hidden=uid!==me;
   $('#bInv').hidden=$('#bRec').hidden=false;
@@ -195,14 +226,16 @@ function loadCustody(uid){
   render();resolveNames([uid]);
 }
 
-async function syncParent(uid,list){
-  const t=calc(list),body={received:t.rec,spent:t.spent,remaining:t.bal,count:t.n,updatedAt:Date.now()};
+async function syncParent(uid,list,cos){
+  cos=cos||storedCos(uid);
+  const t=calc(list),body={received:t.rec,spent:t.spent,remaining:t.bal,count:t.n,updatedAt:Date.now(),companies:cos,byCo:{}};
+  for(const c of new Set([...cos.map(c=>c.id),...list.map(coOf)])){const r=calc(list.filter(e=>coOf(e)===c));body.byCo[c]={received:r.rec,spent:r.spent,remaining:r.bal,count:r.n}}
   const p=people.find(x=>x.id===uid);body.label=uid===me?myLabel:(p?.label||'');
   return q(()=>db.doc('custody/'+uid).set(body));
 }
 
 async function addEntry(e){
-  e.createdAt=Date.now();e.createdBy=me;
+  e.createdAt=Date.now();e.createdBy=me;curCo=e.co;
   if(demo){e.id='d'+e.createdAt;(demoStore[viewUid]=demoStore[viewUid]||[]).push(e);entries=demoStore[viewUid];render();return}
   const ref=db.collection('custody/'+viewUid+'/entries').doc();
   await ref.set(e);
@@ -214,9 +247,9 @@ function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block
 /* invoice form */
 const vatOn=()=>document.querySelector('input[name=vat]:checked').value==='1';
 function recalc(){const n=num($('#iNet').value),v=isNaN(n)?0:(vatOn()?r2(n*.15):0);$('#oVat').textContent=fmt(v);$('#oTot').textContent=fmt((isNaN(n)?0:n)+v);
-  const tot=(isNaN(n)?0:n)+v,rem=calc(entries).bal,w=$('#invWarn');
-  if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في العهدة ('+fmt(rem)+' ر.س). يمكنك ترحيلها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
-$('#iNet').addEventListener('input',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
+  const tot=(isNaN(n)?0:n)+v,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value)).bal,w=$('#invWarn');
+  if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك ترحيلها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
+$('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
 async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
 async function onFile(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
   if(f.size>40e6){toast('الملف كبير جدًا');return}
@@ -226,13 +259,13 @@ async function onFile(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)
   $('#attX').onclick=()=>{pending=null;p.hidden=true;p.innerHTML=''}}
 $('#fCam').addEventListener('change',onFile);$('#fPick').addEventListener('change',onFile);
 
-$('#bInv').onclick=()=>{if(needName())return;const f=$('#fInv');f.reset();$('#iDate').value=today();pending=null;$('#attPrev').hidden=true;$('#invErr').hidden=true;recalc();$('#dInv').showModal();$('#iDesc').focus()};
+$('#bInv').onclick=()=>{if(needName())return;if(needCo(()=>$('#bInv').click()))return;const f=$('#fInv');f.reset();fillCo('#iCo');$('#iDate').value=today();pending=null;$('#attPrev').hidden=true;$('#invErr').hidden=true;recalc();$('#dInv').showModal();$('#iDesc').focus()};
 $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   const err=$('#invErr'),n=num($('#iNet').value),desc=$('#iDesc').value.trim(),date=$('#iDate').value;
   err.hidden=false;
   if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب المبلغ بدون ضريبة.';return}
   err.hidden=true;const b=$('#bPost');b.disabled=true;b.textContent='جارٍ الترحيل…';
-  const v=vatOn()?r2(n*.15):0,e={type:'invoice',date,invNo:$('#iNo').value.trim(),desc,net:r2(n),vatOn:vatOn(),vat:v,total:r2(n+v)};
+  const v=vatOn()?r2(n*.15):0,e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:r2(n),vatOn:vatOn(),vat:v,total:r2(n+v)};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
       else if(assets){const a=await assets.upload(pending.blob);e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
@@ -240,13 +273,15 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
     await addEntry(e);$('#dInv').close();toast('رُحّلت الفاتورة');
   }catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false;b.textContent='ترحيل'}});
 
-$('#bRec').onclick=()=>{if(needName())return;$('#fRec').reset();$('#rDate').value=today();$('#recErr').hidden=true;$('#dRec').showModal();$('#rAmt').focus()};
+$('#bRec').onclick=()=>{if(needName())return;if(needCo(()=>$('#bRec').click()))return;$('#fRec').reset();fillCo('#rCo');$('#rDate').value=today();$('#recErr').hidden=true;$('#dRec').showModal();$('#rAmt').focus()};
 $('#fRec').addEventListener('submit',async ev=>{ev.preventDefault();const err=$('#recErr'),a=num($('#rAmt').value),date=$('#rDate').value;
   err.hidden=false;if(!date){err.textContent='اختر تاريخ الاستلام.';return}if(!(a>0)){err.textContent='اكتب المبلغ المستلم.';return}err.hidden=true;
-  try{await addEntry({type:'receipt',date,amount:r2(a),note:$('#rNote').value.trim()});$('#dRec').close();toast('سُجّلت العهدة')}catch(x){err.hidden=false;err.textContent=failMsg(x)}});
+  try{await addEntry({type:'receipt',co:$('#rCo').value,date,amount:r2(a),note:$('#rNote').value.trim()});$('#dRec').close();toast('سُجّلت العهدة')}catch(x){err.hidden=false;err.textContent=failMsg(x)}});
 
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.addEventListener('click',ev=>{
+  const co=ev.target.closest('[data-co]');if(co){curCo=co.dataset.co;render();return}
+  if(ev.target.closest('#bCoAdd')){if(!needName())askCo();return}
   const at=ev.target.closest('[data-att]'),dl_=ev.target.closest('[data-del]'),pr=ev.target.closest('[data-uid]');
   if(at){const e=entries.find(x=>x.id===at.dataset.att);if(!e)return;const src=e.attachUrl||('/_blob/'+e.attachId);
     $('#box').innerHTML=(e.attachType||'').startsWith('image/')?`<img alt="صورة الفاتورة" src="${esc(src)}">`:`<p>المرفق ملف PDF.</p><a href="${esc(src)}" target="_blank" rel="noopener">فتح الملف</a>`;$('#dBox').showModal()}
@@ -263,6 +298,21 @@ function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAtt
 function showAll(){setTab('all');$('#custView').hidden=true;$('#allView').hidden=false;$('#bal').hidden=true;renderPeople()}
 function openCustody(uid){setTab(uid===me?'mine':'all');$('#bal').hidden=false;loadCustody(uid)}
 
+/* companies */
+function fillCo(sel){const l=cosOf(viewUid).filter(c=>c.id!=='_'||entries.some(e=>!e.co));$(sel).innerHTML=l.map(c=>`<option value="${esc(c.id)}"${c.id===curCo?' selected':''}>${esc(c.name)}</option>`).join('')}
+function needCo(then){if(!canWrite||cosOf(viewUid).length)return false;askCo(then);return true}
+function askCo(then){afterCo=then||null;$('#cName').value='';$('#coErr').hidden=true;$('#dCo').showModal();$('#cName').focus()}
+$('#fCo').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('#cName').value.trim().replace(/\s+/g,' '),err=$('#coErr');
+  if(v.length<2){err.hidden=false;err.textContent='اكتب اسم الشركة.';return}
+  if(storedCos(viewUid).some(c=>c.name===v)){err.hidden=false;err.textContent='هذه الشركة مضافة بالفعل.';return}
+  const c={id:'c'+Date.now().toString(36),name:v},list=[...storedCos(viewUid),c],b=$('#bCoSave');b.disabled=true;
+  try{if(viewUid===me)myCos=list;
+    if(!demo)await syncParent(viewUid,entries,list);else if(viewUid!==me){const p=people.find(x=>x.id===viewUid);if(p)p.companies=list}
+    curCo=c.id;$('#dCo').close();render();toast('أُضيفت '+v);const f=afterCo;afterCo=null;if(f)f()}
+  catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
+$('#bCoDel').onclick=async()=>{const id=curCo,list=storedCos(viewUid).filter(c=>c.id!==id);
+  try{if(viewUid===me)myCos=list;if(!demo)await syncParent(viewUid,entries,list);curCo=null;render();toast('حُذفت الشركة')}catch(x){toast(failMsg(x))}};
+
 /* first visit: ask for the employee's name */
 function needName(){if(!canWrite)return false;if(myLabel||skipName||viewUid!==me)return false;askName();return true}
 function askName(){const d=$('#dName');if(!canWrite||d.open||myLabel||skipName)return;nameAsked=true;$('#bSkip').hidden=!admin;$('#nName').value='';$('#nameErr').hidden=true;d.showModal();$('#nName').focus()}
@@ -275,7 +325,7 @@ async function saveLabel(v){myLabel=v;if(demo){$('#iLabel').value=v;render();ret
 $('#fName').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('#nName').value.trim().replace(/\s+/g,' '),err=$('#nameErr');
   if(v.length<3){err.hidden=false;err.textContent='اكتب اسمك الكامل.';return}
   const b=$('#bName');b.disabled=true;
-  try{await saveLabel(v);$('#dName').close();toast('أهلًا '+v)}catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
+  try{await saveLabel(v);$('#dName').close();toast('أهلًا '+v);if(!cosOf(me).length)setTimeout(()=>askCo(),300)}catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
 
 /* exports */
 const libs={};
@@ -284,40 +334,45 @@ async function saveFile(name,blob){
   if(dl){try{await dl.save({filename:name,data:blob});toast('تم التنزيل')}catch(e){if(e?.code!=='declined')toast('تعذّر التنزيل')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
-const fileBase=()=>('عهدة '+nameOf(viewUid)+' '+today()).replace(/[\\/:*?"<>|]/g,'-');
+const fileBase=(all)=>('عهدة '+nameOf(viewUid)+(!all&&coName(curCo)?' '+coName(curCo):'')+' '+today()).replace(/[\\/:*?"<>|]/g,'-');
 $('#bXls').onclick=async()=>{
   try{await lib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')}catch{toast('تعذّر تحميل أداة Excel');return}
-  const t=calc(entries),X=window.XLSX;
-  const led=[['كشف حساب عهدة'],['الموظف',nameOf(viewUid)],['تاريخ الكشف',today()],[],
-    ['م','التاريخ','البيان','رقم الفاتورة','مدين (عهدة مستلمة)','دائن (مصروف)','منها ضريبة','الصافي','مرفق']];
-  t.rows.forEach((e,i)=>led.push(e.type==='receipt'?[i+1,e.date,'استلام عهدة'+(e.note?' · '+e.note:''),'',e.amount,'','',e.bal,'']:[i+1,e.date,e.desc,e.invNo||'','',e.total,e.vat||'',e.bal,e.attachId||e.attachUrl?'يوجد':'']));
-  led.push(['','','الإجمالي','',t.rec,t.spent,t.vat,t.bal,'']);
-  led.push([],[t.bal<0?'مستحق للموظف':'الصافي مع الموظف','','',Math.abs(t.bal)],[],[],
-    ['توقيع الموظف','',nameOf(viewUid),'','','توقيع المدير المالي'],['التوقيع','','..................','','','التوقيع','','..................'],['التاريخ','','..................','','','التاريخ','','..................']);
-  const inv=[['م','التاريخ','رقم الفاتورة','البيان','المبلغ بدون ضريبة','ضريبة؟','الضريبة 15%','الإجمالي']];
-  t.rows.filter(e=>e.type==='invoice').forEach((e,i)=>inv.push([i+1,e.date,e.invNo||'',e.desc,e.net,e.vatOn?'نعم':'لا',e.vat,e.total]));
-  inv.push(['','','','الإجمالي',t.net,'',t.vat,t.spent]);
-  const wb=X.utils.book_new(),s1=X.utils.aoa_to_sheet(led),s2=X.utils.aoa_to_sheet(inv);
-  s1['!cols']=[{wch:6},{wch:12},{wch:36},{wch:14},{wch:18},{wch:15},{wch:12},{wch:14},{wch:7}];s2['!cols']=[{wch:5},{wch:12},{wch:14},{wch:34},{wch:16},{wch:8},{wch:12},{wch:13}];
-  X.utils.book_append_sheet(wb,s1,'كشف العهدة');X.utils.book_append_sheet(wb,s2,'الفواتير');wb.Workbook={Views:[{RTL:true}]};
-  await saveFile(fileBase()+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]));
+  const X=window.XLSX,wb=X.utils.book_new(),used=new Set(),cl=cosOf(viewUid).filter(c=>entries.some(e=>coOf(e)===c.id)),who=nameOf(viewUid);
+  const summ=[['ملخص العهدة'],['الموظف',who],['تاريخ الكشف',today()],[],['الشركة','المستلم (مدين)','المصروف (دائن)','منها ضريبة','الصافي']];
+  for(const c of cl){const r=calc(entries.filter(e=>coOf(e)===c.id));summ.push([c.name,r.rec,r.spent,r.vat,r.bal])}
+  const A=calc(entries);summ.push(['الإجمالي',A.rec,A.spent,A.vat,A.bal]);
+  const s0=X.utils.aoa_to_sheet(summ);s0['!cols']=[{wch:26},{wch:16},{wch:16},{wch:12},{wch:14}];X.utils.book_append_sheet(wb,s0,sheetSafe('الملخص',used));
+  for(const c of cl){const t=calc(entries.filter(e=>coOf(e)===c.id));
+    const led=[['كشف حساب عهدة'],['الموظف',who],['الشركة',c.name],['تاريخ الكشف',today()],[],
+      ['م','التاريخ','البيان','رقم الفاتورة','مدين (عهدة مستلمة)','دائن (مصروف)','منها ضريبة','الصافي','مرفق']];
+    t.rows.forEach((e,i)=>led.push(e.type==='receipt'?[i+1,e.date,'استلام عهدة'+(e.note?' · '+e.note:''),'',e.amount,'','',e.bal,'']:[i+1,e.date,e.desc,e.invNo||'','',e.total,e.vat||'',e.bal,e.attachId||e.attachUrl?'يوجد':'']));
+    led.push(['','','الإجمالي','',t.rec,t.spent,t.vat,t.bal,'']);
+    led.push([],[t.bal<0?'مستحق للموظف':'الصافي مع الموظف','','',Math.abs(t.bal)],[],[],
+      ['توقيع الموظف','',who,'','','توقيع المدير المالي'],['التوقيع','','..................','','','التوقيع','','..................'],['التاريخ','','..................','','','التاريخ','','..................']);
+    const sh=X.utils.aoa_to_sheet(led);sh['!cols']=[{wch:6},{wch:12},{wch:36},{wch:14},{wch:18},{wch:15},{wch:12},{wch:14},{wch:7}];X.utils.book_append_sheet(wb,sh,sheetSafe(c.name,used))}
+  const inv=[['م','الشركة','التاريخ','رقم الفاتورة','البيان','المبلغ بدون ضريبة','ضريبة؟','الضريبة 15%','الإجمالي']];
+  A.rows.filter(e=>e.type==='invoice').forEach((e,i)=>inv.push([i+1,coName(coOf(e)),e.date,e.invNo||'',e.desc,e.net,e.vatOn?'نعم':'لا',e.vat,e.total]));
+  inv.push(['','','','','الإجمالي',A.net,'',A.vat,A.spent]);
+  const s2=X.utils.aoa_to_sheet(inv);s2['!cols']=[{wch:5},{wch:18},{wch:12},{wch:14},{wch:34},{wch:16},{wch:8},{wch:12},{wch:13}];X.utils.book_append_sheet(wb,s2,sheetSafe('كل الفواتير',used));
+  wb.Workbook={Views:[{RTL:true}]};
+  await saveFile(fileBase(true)+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]));
 };
 function buildPages(){
-    const t=calc(entries),pages=[],name=esc(nameOf(viewUid));
+    const t=calc(cur()),pages=[],name=esc(nameOf(viewUid)),cn=coName(curCo),coL=cn?' · '+esc(cn):'';
     const d0=t.rows[0]?.date||today(),d1=t.rows[t.rows.length-1]?.date||today();
-    const head=`<h1>كشف حساب عهدة · ${name}</h1><div class="meta">الفترة من ${esc(d0)} إلى ${esc(d1)} · تاريخ الكشف ${today()} · المبالغ بالريال السعودي</div>`;
+    const head=`<h1>كشف حساب عهدة · ${name}</h1><div class="meta">${cn?'الشركة: <b>'+esc(cn)+'</b> · ':''}الفترة من ${esc(d0)} إلى ${esc(d1)} · تاريخ الكشف ${today()} · المبالغ بالريال السعودي</div>`;
     const th=`<tr><th style="width:5%">م</th><th style="width:12%">التاريخ</th><th style="width:27%">البيان</th><th style="width:11%">رقم الفاتورة</th><th class="n" style="width:12%">مدين<br><small>عهدة مستلمة</small></th><th class="n" style="width:12%">دائن<br><small>مصروف</small></th><th class="n" style="width:9%">منها ضريبة</th><th class="n" style="width:12%">الصافي</th></tr>`;
     const rc=e=>e.type==='receipt';
     const row=(e,i)=>`<tr><td>${i+1}</td><td>${esc(e.date)}</td><td>${esc(rc(e)?('استلام عهدة'+(e.note?' · '+e.note:'')):e.desc)}</td><td>${esc(e.invNo||'')}</td><td class="n dr">${rc(e)?fmt(e.amount):''}</td><td class="n cr">${rc(e)?'':fmt(e.total)}</td><td class="n">${!rc(e)&&e.vat?fmt(e.vat):''}</td><td class="n"><b>${fmt(e.bal)}</b></td></tr>`;
     const net=t.bal<0?'مستحق للموظف':'الصافي مع الموظف';
     const sum=`<div class="sum"><div>إجمالي المدين<b>${fmt(t.rec)}</b></div><div>إجمالي الدائن<b>${fmt(t.spent)}</b></div><div>منها ضريبة<b>${fmt(t.vat)}</b></div><div>${net}<b>${fmt(Math.abs(t.bal))}</b></div></div>`;
     const tot=`<tr class="tot"><td></td><td></td><td>الإجمالي</td><td></td><td class="n">${fmt(t.rec)}</td><td class="n">${fmt(t.spent)}</td><td class="n">${fmt(t.vat)}</td><td class="n">${fmt(t.bal)}</td></tr>`;
-    const sig=`<div class="sig"><p>نقرّ بأن ما ورد في هذا الكشف صحيح، وأن ${t.bal<0?'المستحق للموظف':'الصافي المتبقي مع الموظف'} في تاريخه هو ${fmt(Math.abs(t.bal))} ريال سعودي.</p><div class="g"><div><h4>الموظف المستلم للعهدة</h4>الاسم: ${name}<div class="ln"><span>التوقيع</span><i></i></div><div class="ln"><span>التاريخ</span><i></i></div></div><div><h4>المدير المالي</h4><div class="ln" style="margin-top:0"><span>الاسم</span><i></i></div><div class="ln"><span>التوقيع</span><i></i></div><div class="ln"><span>التاريخ</span><i></i></div></div></div></div>`;
+    const sig=`<div class="sig"><p>نقرّ بأن ما ورد في هذا الكشف صحيح، وأن ${t.bal<0?'المستحق للموظف':'الصافي المتبقي مع الموظف'}${cn?' من عهدة '+esc(cn):''} في تاريخه هو ${fmt(Math.abs(t.bal))} ريال سعودي.</p><div class="g"><div><h4>الموظف المستلم للعهدة</h4>الاسم: ${name}<div class="ln"><span>التوقيع</span><i></i></div><div class="ln"><span>التاريخ</span><i></i></div></div><div><h4>المدير المالي</h4><div class="ln" style="margin-top:0"><span>الاسم</span><i></i></div><div class="ln"><span>التوقيع</span><i></i></div><div class="ln"><span>التاريخ</span><i></i></div></div></div></div>`;
     const rows=t.rows.map(row);let i=0,first=true;
     do{const n=first?22:30,chunk=rows.slice(i,i+n);i+=n;const last=i>=rows.length;
-      pages.push({html:(first?head+sum:`<div class="meta">كشف حساب عهدة · ${name} · تابع</div>`)+`<table><thead>${th}</thead><tbody>${chunk.join('')}${last?tot:''}</tbody></table>`,n:chunk.length,first});first=false}while(i<rows.length);
+      pages.push({html:(first?head+sum:`<div class="meta">كشف حساب عهدة · ${name}${coL} · تابع</div>`)+`<table><thead>${th}</thead><tbody>${chunk.join('')}${last?tot:''}</tbody></table>`,n:chunk.length,first});first=false}while(i<rows.length);
     const lp=pages[pages.length-1];
-    if(lp.n>(lp.first?13:21))pages.push({html:`<div class="meta">كشف حساب عهدة · ${name} · الاعتماد</div>`+sig});else lp.html+=sig;
+    if(lp.n>(lp.first?13:21))pages.push({html:`<div class="meta">كشف حساب عهدة · ${name}${coL} · الاعتماد</div>`+sig});else lp.html+=sig;
     return pages.map((pg,k)=>pg.html+`<div class="pg">صفحة ${k+1} من ${pages.length}</div>`);
 }
 async function makePdf(b){
@@ -340,7 +395,7 @@ $('#bView').onclick=async()=>{await document.fonts.ready;
   $('#pv').innerHTML=buildPages().map(h=>`<div class="pw"><div class="pp">${h}</div></div>`).join('');
   $('#dView').showModal();fitPreview();$('#pv').scrollTop=0};
 
-function block(msg){canWrite=false;$('#bInv').hidden=$('#bRec').hidden=$('#labelRow').hidden=true;$('#blockMsg').innerHTML='<div class="note" style="font-weight:600">'+esc(msg)+'</div>';$('#who').textContent='لا يمكن التسجيل من هذا الحساب'}
+function block(msg){canWrite=false;render();$('#bInv').hidden=$('#bRec').hidden=$('#labelRow').hidden=true;$('#blockMsg').innerHTML='<div class="note" style="font-weight:600">'+esc(msg)+'</div>';$('#who').textContent='لا يمكن التسجيل من هذا الحساب'}
 /* start */
 (async()=>{
   const onClaude=!!(window.claude&&window.claude.use);
@@ -351,9 +406,9 @@ function block(msg){canWrite=false;$('#bInv').hidden=$('#bRec').hidden=$('#label
   const cw=user.can?await user.can('data.write').catch(()=>null):null;
   admin=!!(await user.isOwner().catch(()=>false));
   if(cw===false&&!admin){openCustody(me);block('حسابك يستطيع المشاهدة فقط، ولن يُحفظ أي شيء تكتبه. اطلب من المحاسب أن يضيفك بصلاحية تسمح بالتسجيل.');return}
-  unMe=db.doc('custody/'+me).onSnapshot(s=>{myDocExists=s.exists;const d=s.data();if(d&&typeof d.label==='string'){myLabel=d.label;if(document.activeElement!==$('#iLabel'))$('#iLabel').value=myLabel;render()}
+  unMe=db.doc('custody/'+me).onSnapshot(s=>{myDocExists=s.exists;const d=s.data();if(d&&Array.isArray(d.companies)){myCos=d.companies;render()}if(d&&typeof d.label==='string'){myLabel=d.label;if(document.activeElement!==$('#iLabel'))$('#iLabel').value=myLabel;render()}
     if(!s.metadata.fromCache&&!nameAsked&&!myLabel)askName()},()=>{});
-  if(admin){$('#tabs').hidden=false;unP=db.collection('custody').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()}));resolveNames(people.map(p=>p.id));renderPeople()},()=>{})}
+  if(admin){$('#tabs').hidden=false;unP=db.collection('custody').onSnapshot(s=>{people=s.docs.map(d=>({id:d.id,...d.data()}));resolveNames(people.map(p=>p.id));renderPeople();if(viewUid!==me)render()},()=>{})}
   openCustody(me);
   setTimeout(()=>{if(!nameAsked&&!myLabel)askName()},4000);
 })();
