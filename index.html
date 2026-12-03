@@ -81,7 +81,7 @@ input[type=text],input[type=date],input:not([type]){font:inherit;font-size:16px;
 .err{color:var(--bad);font-size:13.5px;margin:0}
 #toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;text-align:center;line-height:1.5;border-radius:16px!important;z-index:50;background:#0F1B2D;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
-#box img{max-width:100%;max-height:75vh;display:block;margin:auto;border-radius:8px}
+#box img{max-width:100%;max-height:75vh;display:block;margin:auto;border-radius:8px}#box canvas{display:block;width:100%;height:auto;margin:0 auto 10px;border:1px solid var(--line);border-radius:6px;background:#fff}#box .ld{color:var(--mute);font-size:14px;padding:30px 0;text-align:center}#dBox{width:min(760px,96vw)}#box{max-height:70vh;overflow:auto}
 #stage{position:fixed;left:-12000px;top:0}
 .pp{width:794px;height:1123px;padding:42px 46px;background:#fff;color:#0F1B2D;font:12px/1.5 'IBM Plex Sans Arabic',sans-serif;direction:rtl;overflow:hidden}
 .pp h1{font-size:22px;color:var(--pi,#0F1B2D)}.pp .meta{color:#5E6B78;margin:4px 0 14px}.pp table{font-size:11px;table-layout:fixed}.pp th,.pp td{padding:5px 4px;border-bottom:1px solid #D9E3E7;overflow:hidden}
@@ -204,7 +204,7 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div class="acts"><button class="pri" id="bCoSave">إضافة</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 <dialog id="dView"><div class="vh"><b>عرض التقرير</b><div class="acts"><button class="pri" id="bVPdf">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div><div id="pv"></div></dialog>
-<dialog id="dBox"><div class="dlg"><div id="box"></div><div class="acts"><button class="sec" data-close>إغلاق</button></div></div></dialog>
+<dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل الملف</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
 <dialog id="dDel"><div class="dlg"><h2>حذف القيد؟</h2><p id="delTxt" style="margin:0"></p><div class="acts"><button class="pri" id="bDelOk" style="background:var(--bad)">حذف</button><button class="ghost" data-close>إلغاء</button></div></div></dialog>
 <div id="toast" role="status"></div><div id="stage" aria-hidden="true"></div>
 
@@ -396,8 +396,7 @@ document.addEventListener('click',ev=>{
   if(ev.target.closest('#bCoAdd')){if(!needName())askCo();return}
   const ed_=ev.target.closest('[data-edit]');if(ed_){const e=entries.find(x=>x.id===ed_.dataset.edit);if(e)(e.type==='receipt'?openRec:openInv)(e);return}
   const at=ev.target.closest('[data-att]'),dl_=ev.target.closest('[data-del]'),pr=ev.target.closest('[data-uid]');
-  if(at){const e=entries.find(x=>x.id===at.dataset.att);if(!e)return;const src=e.attachUrl||('/_blob/'+e.attachId);
-    $('#box').innerHTML=(e.attachType||'').startsWith('image/')?`<img alt="صورة الفاتورة" src="${esc(src)}">`:`<p>المرفق ملف PDF.</p><a href="${esc(src)}" target="_blank" rel="noopener">فتح الملف</a>`;$('#dBox').showModal()}
+  if(at){const e=entries.find(x=>x.id===at.dataset.att);if(e)showAtt(e);return}
   if(dl_){delId=dl_.dataset.del;const e=entries.find(x=>x.id===delId);$('#delTxt').textContent=e?(e.type==='receipt'?'عهدة بتاريخ '+e.date+' بمبلغ '+fmt(e.amount):'فاتورة «'+e.desc+'» بمبلغ '+fmt(e.total))+' ر.س':'';$('#dDel').showModal()}
   if(pr)openCustody(pr.dataset.uid);
 });
@@ -446,6 +445,31 @@ $('#fName').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('
   if(v.length<3){err.hidden=false;err.textContent='اكتب اسمك الكامل.';return}
   const b=$('#bName');b.disabled=true;
   try{await saveLabel(v);$('#dName').close();toast('أهلًا '+v);if(!cosOf(me).length)setTimeout(()=>askCo(),300)}catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
+
+/* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
+let attCur=null;
+const attSrc=e=>e.attachUrl||('/_blob/'+e.attachId);
+async function showAtt(e){attCur=e;const box=$('#box'),src=attSrc(e),isImg=(e.attachType||'').startsWith('image/');
+  $('#boxH').textContent=(e.desc||'مرفق الفاتورة')+' · '+fmt(e.total)+' ر.س';
+  box.innerHTML=isImg?`<img alt="صورة الفاتورة" src="${esc(src)}">`:'<div class="ld">جارٍ فتح الملف…</div>';
+  if(isImg){box.querySelector('img').onerror=()=>{box.innerHTML='<div class="ld">تعذّر عرض الصورة هنا. جرّب «تنزيل الملف».</div>'}}
+  $('#dBox').showModal();if(isImg)return;
+  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const r=await fetch(src);if(!r.ok)throw new Error('http '+r.status);const data=new Uint8Array(await r.arrayBuffer());
+    const doc=await P.getDocument({data,isEvalSupported:false,disableFontFace:false}).promise;if(attCur!==e)return;
+    box.innerHTML='';const W=Math.max(320,box.clientWidth||600),n=Math.min(doc.numPages,15);
+    for(let i=1;i<=n;i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,W*(window.devicePixelRatio||1)/v0.width),v=pg.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);box.appendChild(c);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(attCur!==e)return}
+    if(doc.numPages>n)box.insertAdjacentHTML('beforeend',`<div class="ld">عُرضت أول ${n} صفحة من ${doc.numPages}. نزّل الملف لرؤية الباقي.</div>`);
+  }catch(x){if(attCur===e)box.innerHTML='<div class="ld">تعذّر عرض الملف هنا. اضغط «تنزيل الملف» لفتحه على جهازك.</div>'}}
+$('#dBox').addEventListener('close',()=>{attCur=null});
+$('#bAttDl').onclick=async()=>{const e=attCur;if(!e)return;const b=$('#bAttDl');b.disabled=true;
+  try{const r=await fetch(attSrc(e));if(!r.ok)throw 0;const bl=await r.blob();
+    const ext=(e.attachType||'').includes('pdf')?'pdf':(e.attachType||'').includes('png')?'png':(e.attachType||'').includes('webp')?'webp':'jpg';
+    const base=(e.attachName||('فاتورة '+(e.desc||'')+' '+(e.date||''))).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'-');
+    await saveFile(base+'.'+ext,bl)}catch{toast('تعذّر تنزيل الملف')}finally{b.disabled=false}};
 
 /* exports */
 const libs={};
