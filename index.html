@@ -53,6 +53,7 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}td.n,th.n{text-align:left}
 tfoot td{font-weight:600;color:var(--ink);border-bottom:0;border-top:2px solid var(--ink)}
 .empty{color:var(--mute);font-size:14px;padding:14px 4px}
 .lnk{background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:0;min-height:32px}
+.ed{display:inline-block;font-size:11px;color:var(--warn);background:var(--warnbg);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:500}.ac{white-space:nowrap}.ac .lnk{margin-inline-end:10px}
 .del{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px;min-height:32px}
 .note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:14px}
 .label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute);margin-top:14px}
@@ -126,7 +127,7 @@ body[data-brand=dit]{--hd:#1B1650;--hdk:#B4ADEB;--hdt:#DAD6F7;--hda:#5ED6D6;--hd
 </main>
 
 <dialog id="dInv"><form id="fInv" novalidate>
-<h2>إضافة فاتورة</h2>
+<h2 id="invH">إضافة فاتورة</h2>
 <label class="f">الشركة<select id="iCo"></select></label>
 <label class="f">التاريخ<input type="date" id="iDate" required></label>
 <label class="f"><span>رقم الفاتورة <span class="opt">(إن وجد)</span></span><input id="iNo" autocomplete="off"></label>
@@ -140,13 +141,13 @@ body[data-brand=dit]{--hd:#1B1650;--hdk:#B4ADEB;--hdt:#DAD6F7;--hda:#5ED6D6;--hd
 </form></dialog>
 
 <dialog id="dRec"><form id="fRec" novalidate>
-<h2>استلام عهدة</h2>
+<h2 id="recH">استلام عهدة</h2>
 <label class="f">الشركة اللي أرسلت العهدة<select id="rCo"></select></label>
 <label class="f">تاريخ الاستلام<input type="date" id="rDate" required></label>
 <label class="f">المبلغ المستلم (ر.س)<input id="rAmt" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
 <label class="f"><span>ملاحظة <span class="opt">(اختياري)</span></span><input id="rNote" maxlength="120" placeholder="مثال: عهدة شهر نوفمبر"></label>
 <p class="err" id="recErr" hidden></p>
-<div class="acts"><button class="pri">ترحيل</button><button type="button" class="ghost" data-close>إلغاء</button></div>
+<div class="acts"><button class="pri" id="bRecPost">ترحيل</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 
 <dialog id="dName"><form id="fName" novalidate>
@@ -183,7 +184,7 @@ const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>n
 let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
 let viewUid=null,entries=[],unE=null,unP=null,unMe=null,people=[],names={},myLabel='',pending=null,delId=null;
 const demoStore={};
-let myCos=[],curCo=null,afterCo=null;
+let myCos=[],curCo=null,afterCo=null,editId=null,keepAtt=false;
 let canWrite=true,myDocExists=false,nameAsked=false,skipName=false;
 let chain=Promise.resolve();const q=f=>(chain=chain.then(f,f));
 
@@ -228,9 +229,9 @@ function render(){
   $('#who').textContent=(demo?'وضع تجربة · البيانات لا تُحفظ · ':'')+'عهدة: '+nameOf(viewUid);
   const recs=t.rows.filter(e=>e.type==='receipt'),invs=t.rows.filter(e=>e.type==='invoice');
   $('#recN').textContent=recs.length?recs.length+' دفعة':'';
-  const del=e=>admin?`<td><button class="del" data-del="${esc(e.id)}">حذف</button></td>`:'';
-  $('#recT').innerHTML=recs.length?`<table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${admin?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${admin?'<td></td>':''}</tr></tfoot></table>`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
-  $('#invT').innerHTML=invs.length?`<div class="scroll"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${admin?'<th></th>':''}</tr></thead><tbody>${invs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${e.attachId||e.attachUrl?`<button class="lnk" data-att="${esc(e.id)}">عرض</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(t.net)}</td><td class="n num">${fmt(t.vat)}</td><td class="n num">${fmt(t.spent)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${admin?'<td></td>':''}</tr></tfoot></table></div>`:'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
+  const AC=canWrite||admin,del=e=>AC?`<td class="ac">${canWrite?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</td>`:'',ed=e=>e.editedAt?' <small class="ed">معدّلة</small>':'';
+  $('#recT').innerHTML=recs.length?`<table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${AC?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}${ed(e)}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table>`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
+  $('#invT').innerHTML=invs.length?`<div class="scroll"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${invs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${e.attachId||e.attachUrl?`<button class="lnk" data-att="${esc(e.id)}">عرض</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(t.net)}</td><td class="n num">${fmt(t.vat)}</td><td class="n num">${fmt(t.spent)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>`:'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
 }
 
 function renderPeople(){
@@ -264,6 +265,16 @@ async function syncParent(uid,list,cos){
   return q(()=>db.doc('custody/'+uid).set(body));
 }
 
+async function saveEntry(e){
+  if(!editId)return addEntry(e);
+  const old=entries.find(x=>x.id===editId);if(!old)throw{code:'unavailable'};
+  const n={...old,...e,createdAt:old.createdAt,createdBy:old.createdBy,editedAt:Date.now(),editedBy:me};delete n.id;delete n.bal;
+  if(e.type==='invoice'&&!e.attachId&&!e.attachUrl&&!keepAtt){delete n.attachId;delete n.attachType;delete n.attachName;delete n.attachUrl}
+  curCo=e.co;const id=editId;
+  if(demo){demoStore[viewUid]=(demoStore[viewUid]||[]).map(x=>x.id===id?{...n,id}:x);entries=demoStore[viewUid];render();return}
+  await q(()=>db.doc('custody/'+viewUid+'/entries/'+id).set(n));
+  await syncParent(viewUid,entries.map(x=>x.id===id?{...n,id}:x));
+}
 async function addEntry(e){
   e.createdAt=Date.now();e.createdBy=me;curCo=e.co;
   if(demo){e.id='d'+e.createdAt;(demoStore[viewUid]=demoStore[viewUid]||[]).push(e);entries=demoStore[viewUid];render();return}
@@ -277,41 +288,57 @@ function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block
 /* invoice form */
 const vatOn=()=>document.querySelector('input[name=vat]:checked').value==='1';
 function recalc(){const n=num($('#iNet').value),v=isNaN(n)?0:(vatOn()?r2(n*.15):0);$('#oVat').textContent=fmt(v);$('#oTot').textContent=fmt((isNaN(n)?0:n)+v);
-  const tot=(isNaN(n)?0:n)+v,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value)).bal,w=$('#invWarn');
-  if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك ترحيلها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
+  const tot=(isNaN(n)?0:n)+v,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value&&e.id!==editId)).bal,w=$('#invWarn');
+  if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك حفظها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
 $('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
 async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
 async function onFile(ev){const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
   if(f.size>40e6){toast('الملف كبير جدًا');return}
-  const blob=await shrink(f);pending={blob,name:f.name,type:blob.type||f.type};
+  const blob=await shrink(f);pending={blob,name:f.name,type:blob.type||f.type};keepAtt=false;
   const p=$('#attPrev');p.hidden=false;
   p.innerHTML=(pending.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'')+`<span>${esc(f.name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
   $('#attX').onclick=()=>{pending=null;p.hidden=true;p.innerHTML=''}}
 $('#fCam').addEventListener('change',onFile);$('#fPick').addEventListener('change',onFile);
 
-$('#bInv').onclick=()=>{if(needName())return;if(needCo(()=>$('#bInv').click()))return;const f=$('#fInv');f.reset();fillCo('#iCo');$('#iDate').value=today();pending=null;$('#attPrev').hidden=true;$('#invErr').hidden=true;recalc();$('#dInv').showModal();$('#iDesc').focus()};
+function openInv(e){const f=$('#fInv');f.reset();editId=e?e.id:null;pending=null;keepAtt=false;
+  if(e)curCo=coOf(e);fillCo('#iCo');$('#invErr').hidden=true;
+  $('#invH').textContent=e?'تعديل فاتورة':'إضافة فاتورة';$('#bPost').textContent=e?'حفظ التعديل':'ترحيل';
+  const p=$('#attPrev');p.hidden=true;p.innerHTML='';
+  if(e){$('#iDate').value=e.date||'';$('#iNo').value=e.invNo||'';$('#iDesc').value=e.desc||'';$('#iNet').value=e.net;
+    document.querySelector(`input[name=vat][value="${e.vatOn===false||(!e.vat&&e.vatOn!==true)?0:1}"]`).checked=true;
+    if(e.attachId||e.attachUrl){keepAtt=true;p.hidden=false;p.innerHTML=`<span>يوجد مرفق محفوظ</span><button type="button" class="lnk" data-att="${esc(e.id)}">عرض</button><button type="button" class="del" id="attX">إزالة</button>`;
+      $('#attX').onclick=()=>{keepAtt=false;p.hidden=true;p.innerHTML=''}}}
+  else $('#iDate').value=today();
+  recalc();$('#dInv').showModal();$('#iDesc').focus()}
+function openRec(e){$('#fRec').reset();editId=e?e.id:null;if(e)curCo=coOf(e);fillCo('#rCo');$('#recErr').hidden=true;
+  $('#recH').textContent=e?'تعديل العهدة':'استلام عهدة';$('#bRecPost').textContent=e?'حفظ التعديل':'ترحيل';
+  if(e){$('#rDate').value=e.date||'';$('#rAmt').value=e.amount;$('#rNote').value=e.note||''}else $('#rDate').value=today();
+  $('#dRec').showModal();$('#rAmt').focus()}
+$('#dInv').addEventListener('close',()=>{editId=null});$('#dRec').addEventListener('close',()=>{editId=null});
+$('#bInv').onclick=()=>{if(needName())return;if(needCo(()=>$('#bInv').click()))return;openInv(null)};
 $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   const err=$('#invErr'),n=num($('#iNet').value),desc=$('#iDesc').value.trim(),date=$('#iDate').value;
   err.hidden=false;
   if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب المبلغ بدون ضريبة.';return}
-  err.hidden=true;const b=$('#bPost');b.disabled=true;b.textContent='جارٍ الترحيل…';
+  err.hidden=true;const b=$('#bPost'),lbl=b.textContent;b.disabled=true;b.textContent='جارٍ الحفظ…';
   const v=vatOn()?r2(n*.15):0,e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:r2(n),vatOn:vatOn(),vat:v,total:r2(n+v)};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
       else if(assets){const a=await assets.upload(pending.blob);e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
-      else toast('رفع المرفقات غير متاح لك، رُحّلت الفاتورة بدون مرفق')}
-    await addEntry(e);$('#dInv').close();toast('رُحّلت الفاتورة');
-  }catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false;b.textContent='ترحيل'}});
+      else toast('رفع المرفقات غير متاح لك، حُفظت الفاتورة بدون مرفق')}
+    const wasEdit=!!editId;await saveEntry(e);$('#dInv').close();toast(wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة');
+  }catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false;b.textContent=lbl}});
 
-$('#bRec').onclick=()=>{if(needName())return;if(needCo(()=>$('#bRec').click()))return;$('#fRec').reset();fillCo('#rCo');$('#rDate').value=today();$('#recErr').hidden=true;$('#dRec').showModal();$('#rAmt').focus()};
+$('#bRec').onclick=()=>{if(needName())return;if(needCo(()=>$('#bRec').click()))return;openRec(null)};
 $('#fRec').addEventListener('submit',async ev=>{ev.preventDefault();const err=$('#recErr'),a=num($('#rAmt').value),date=$('#rDate').value;
   err.hidden=false;if(!date){err.textContent='اختر تاريخ الاستلام.';return}if(!(a>0)){err.textContent='اكتب المبلغ المستلم.';return}err.hidden=true;
-  try{await addEntry({type:'receipt',co:$('#rCo').value,date,amount:r2(a),note:$('#rNote').value.trim()});$('#dRec').close();toast('سُجّلت العهدة')}catch(x){err.hidden=false;err.textContent=failMsg(x)}});
+  const wasEdit=!!editId;try{await saveEntry({type:'receipt',co:$('#rCo').value,date,amount:r2(a),note:$('#rNote').value.trim()});$('#dRec').close();toast(wasEdit?'حُفظ التعديل':'سُجّلت العهدة')}catch(x){err.hidden=false;err.textContent=failMsg(x)}});
 
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.addEventListener('click',ev=>{
   const co=ev.target.closest('[data-co]');if(co){curCo=co.dataset.co;render();return}
   if(ev.target.closest('#bCoAdd')){if(!needName())askCo();return}
+  const ed_=ev.target.closest('[data-edit]');if(ed_){const e=entries.find(x=>x.id===ed_.dataset.edit);if(e)(e.type==='receipt'?openRec:openInv)(e);return}
   const at=ev.target.closest('[data-att]'),dl_=ev.target.closest('[data-del]'),pr=ev.target.closest('[data-uid]');
   if(at){const e=entries.find(x=>x.id===at.dataset.att);if(!e)return;const src=e.attachUrl||('/_blob/'+e.attachId);
     $('#box').innerHTML=(e.attachType||'').startsWith('image/')?`<img alt="صورة الفاتورة" src="${esc(src)}">`:`<p>المرفق ملف PDF.</p><a href="${esc(src)}" target="_blank" rel="noopener">فتح الملف</a>`;$('#dBox').showModal()}
