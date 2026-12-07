@@ -106,6 +106,7 @@ body[data-brand=dit]{--hd:#1B1650;--hdk:#B4ADEB;--hdt:#DAD6F7;--hda:#5ED6D6;--hd
 .brands label:has(input:checked){border-color:var(--teal);background:var(--tint);font-weight:600}.brands label:has(input:disabled){opacity:.45;cursor:not-allowed}
 .brands input{position:absolute;opacity:0;pointer-events:none}.brands label:focus-within{outline:3px solid #5FB7C6;outline-offset:2px}
 .brands .lp{height:44px;display:flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:8px;width:100%}.brands .lp img{max-height:100%;max-width:100%}
+#cropRes{display:flex;justify-content:center;background:#111;border-radius:12px;padding:14px}#cropRes img{max-width:100%;max-height:58vh;display:block;border-radius:4px;background:#fff}
 .cropw{display:flex;justify-content:center;background:#111;border-radius:12px;padding:14px;touch-action:none}
 .cropbox{position:relative;direction:ltr;line-height:0}.cropbox canvas{display:block;border-radius:4px}
 #cropS{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#cropP{fill:rgba(95,183,198,.18);stroke:#5FB7C6;stroke-width:2.5}
@@ -214,8 +215,11 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <dialog id="dCrop"><div class="dlg"><h2>قص الفاتورة</h2><p class="opt" id="cropMsg" style="margin:0;font-size:13.5px"></p>
 <div class="cropw" id="cropW"><div class="cropbox" id="cropB"><canvas id="cropC"></canvas><svg id="cropS" aria-hidden="true"><polygon id="cropP"/></svg>
 <span class="hd" data-i="0" aria-label="الركن الأعلى الأيسر"></span><span class="hd" data-i="1" aria-label="الركن الأعلى الأيمن"></span><span class="hd" data-i="2" aria-label="الركن الأسفل الأيمن"></span><span class="hd" data-i="3" aria-label="الركن الأسفل الأيسر"></span></div></div>
-<label class="chk"><input type="checkbox" id="cEnh" checked>تفتيح الورقة وإزالة الظل (شكل المسح الضوئي)</label>
-<div class="acts"><button class="pri" id="bCropOk">قص واستخدام</button><button class="sec" id="bCropRaw">الصورة كما هي</button></div></div></dialog>
+<div id="cropRes" hidden><img id="cropImg" alt="الفاتورة بعد القص"></div>
+<label class="chk" id="cEnhRow"><input type="checkbox" id="cEnh" checked>تبييض الورقة وإزالة الظل (شكل المسح الضوئي)</label>
+<p class="err" id="cropErr" hidden></p>
+<div class="acts" id="cropA1"><button class="pri" id="bCropOk">قص</button><button class="sec" id="bCropRaw">الصورة كما هي</button></div>
+<div class="acts" id="cropA2" hidden><button class="pri" id="bCropUse">استخدام الصورة</button><button class="sec" id="bCropBack">تعديل الأركان</button></div></div></dialog>
 <dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
 <dialog id="dDel"><div class="dlg"><h2>حذف القيد؟</h2><p id="delTxt" style="margin:0"></p><div class="acts"><button class="pri" id="bDelOk" style="background:var(--bad)">حذف</button><button class="ghost" data-close>إلغاء</button></div></div></dialog>
 <div id="toast" role="status"></div><div id="stage" aria-hidden="true"></div>
@@ -482,19 +486,50 @@ $('#fName').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('
 /* invoice photo cleanup: find the paper, let the person fix the 4 corners, straighten it and whiten the page */
 let crop=null;
 function otsu(h,n){let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=-1,t=128;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;t=i}}return t}
+function houghQuad(L,w,h){const N=w*h,G=new Float32Array(N),A=new Float32Array(N);let mags=[];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x,gx=L[p-w+1]+2*L[p+1]+L[p+w+1]-L[p-w-1]-2*L[p-1]-L[p+w-1],gy=L[p+w-1]+2*L[p+w]+L[p+w+1]-L[p-w-1]-2*L[p-w]-L[p-w+1];G[p]=Math.hypot(gx,gy);A[p]=Math.atan2(gy,gx);if(G[p]>20)mags.push(G[p])}
+  if(mags.length<50)return null;mags.sort((a,b)=>a-b);const th=Math.max(28,mags[Math.floor(mags.length*.95)]*.12);
+  const T=180,D=Math.ceil(Math.hypot(w,h)),acc=new Float32Array(T*(2*D+1)),cs=[],sn=[];for(let t=0;t<T;t++){cs.push(Math.cos(t*Math.PI/T));sn.push(Math.sin(t*Math.PI/T))}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;if(G[p]<th)continue;let a=A[p]*180/Math.PI;if(a<0)a+=180;const a0=Math.round(a);
+    for(let dt=-8;dt<=8;dt++){const t=((a0+dt)%T+T)%T,r=Math.round(x*cs[t]+y*sn[t]);acc[t*(2*D+1)+r+D]+=1}}
+  const cx=w/2,cy=h/2,cand={top:[],bottom:[],left:[],right:[]};
+  for(let t=0;t<T;t++)for(let ri=0;ri<2*D+1;ri++){const v=acc[t*(2*D+1)+ri];if(v<Math.min(w,h)*.18)continue;let r=ri-D,tt=t;
+    const d=r-(cx*cs[t]+cy*sn[t]);
+    if(t>=55&&t<=125){(d<0?cand.top:cand.bottom).push({t,r,v,d:Math.abs(d)})}
+    else if(t<=35||t>=145){const s=t>=145?-1:1;(d*s<0?cand.left:cand.right).push({t,r,v,d:Math.abs(d)})}}
+  const pick=(arr,lim)=>{arr=arr.filter(c=>c.d>lim);if(!arr.length)return null;const V=arr.reduce((m,c)=>c.v>m?c.v:m,0);return arr.filter(c=>c.v>=V*.5).sort((a,b)=>b.d-a.d)[0]};
+  const T1=pick(cand.top,h*.12),B1=pick(cand.bottom,h*.12),L1=pick(cand.left,w*.12),R1=pick(cand.right,w*.12);if(!T1||!B1||!L1||!R1)return null;
+  const X=(a,b)=>{const a1=cs[a.t],b1=sn[a.t],a2=cs[b.t],b2=sn[b.t],det=a1*b2-a2*b1;if(Math.abs(det)<1e-6)return null;return[(a.r*b2-b.r*b1)/det,(a1*b.r-a2*a.r)/det]};
+  const q=[X(T1,L1),X(T1,R1),X(B1,R1),X(B1,L1)];if(q.some(p=>!p||p[0]<-w*.05||p[1]<-h*.05||p[0]>w*1.05||p[1]>h*1.05))return null;
+  let ar=0;for(let i=0;i<4;i++){const[a,b]=q[i],[c,d]=q[(i+1)%4];ar+=a*d-b*c}ar=Math.abs(ar)/2;if(ar<N*.12||ar>N*.96)return null;
+  return q.map(([x,y])=>[Math.max(0,Math.min(w,x)),Math.max(0,Math.min(h,y))])}
 function findPaper(bmp){const k=Math.min(1,360/Math.max(bmp.width,bmp.height)),w=Math.max(2,Math.round(bmp.width*k)),h=Math.max(2,Math.round(bmp.height*k)),N=w*h;
   const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
-  const sc=new Uint8Array(N),hist=new Array(256).fill(0);
-  for(let i=0,j=0;j<N;i+=4,j++){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=Math.max(0,Math.min(255,Math.round(mx-(mx-mn)*.8)));sc[j]=v;hist[v]++}
-  const t=otsu(hist,N),lab=new Int32Array(N),q=new Int32Array(N);let best=0,bestL=0,L=0;
-  for(let s=0;s<N;s++){if(sc[s]<=t||lab[s])continue;L++;let qh=0,qt=0,n=0;q[qt++]=s;lab[s]=L;
-    while(qh<qt){const p=q[qh++];n++;const x=p%w;for(const nb of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w])if(nb>=0&&nb<N&&!lab[nb]&&sc[nb]>t){lab[nb]=L;q[qt++]=nb}}
-    if(n>best){best=n;bestL=L}}
+  const L0=new Float32Array(N);for(let i=0,j=0;j<N;i+=4,j++)L0[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+  const L=new Float32Array(N);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<w&&yy<h){s+=L0[yy*w+xx];n++}}L[y*w+x]=s/n}
   const def=[[.06,.06],[.94,.06],[.94,.94],[.06,.94]].map(([a,b])=>[a*bmp.width,b*bmp.height]);
-  if(best<N*.08||best>N*.97)return{pts:def,found:false};
-  let tl,tr,br,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
-  for(let p=0;p<N;p++){if(lab[p]!==bestL)continue;const x=p%w,y=(p/w)|0,s1=x+y,s2=x-y;if(s1<a1){a1=s1;tl=[x,y]}if(s1>a2){a2=s1;br=[x,y]}if(s2>a3){a3=s2;tr=[x,y]}if(s2<a4){a4=s2;bl=[x,y]}}
-  return{pts:[tl,tr,br,bl].map(([x,y])=>[(x+.5)/k,(y+.5)/k]),found:true}}
+  const corners=lab=>{let tl,tr,br,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9,n=0,x0=w,x1=0,y0=h,y1=0;
+    for(let p=0;p<N;p++){if(!lab[p])continue;n++;const x=p%w,y=(p/w)|0,s1=x+y,s2=x-y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(s1<a1){a1=s1;tl=[x,y]}if(s1>a2){a2=s1;br=[x,y]}if(s2>a3){a3=s2;tr=[x,y]}if(s2<a4){a4=s2;bl=[x,y]}}
+    if(n<N*.08||n>N*.93||(x1-x0)>w*.97&&(y1-y0)>h*.97)return null;
+    let sides=0;const edge=(len,f)=>{let c=0;for(let i=0;i<len;i++)c+=f(i);return c>len*.15};
+    if(edge(w,x=>lab[x]))sides++;if(edge(w,x=>lab[(h-1)*w+x]))sides++;if(edge(h,y=>lab[y*w]))sides++;if(edge(h,y=>lab[y*w+w-1]))sides++;if(sides>=1)return null;
+    return[tl,tr,br,bl].map(([x,y])=>[(x+.5)/k,(y+.5)/k])};
+  // 1) grow from the brightest point near the middle, stopping at sharp edges (the paper's border)
+  let seed=-1,sv=-1;for(const[fx,fy]of[[.5,.5],[.5,.4],[.5,.6],[.4,.5],[.6,.5],[.45,.45],[.55,.55],[.45,.55],[.55,.45]]){const p=Math.round(fy*(h-1))*w+Math.round(fx*(w-1));if(L[p]>sv){sv=L[p];seed=p}}
+  for(const tau of[7,10,14]){const lab=new Uint8Array(N),q=new Int32Array(N);let qh=0,qt=0;q[qt++]=seed;lab[seed]=1;
+    while(qh<qt){const p=q[qh++],x=p%w;for(const nb of[x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w])if(nb>=0&&nb<N&&!lab[nb]&&Math.abs(L[nb]-L[p])<=tau&&Math.abs(L[nb]-sv)<=110){lab[nb]=1;q[qt++]=nb}}
+    const r=corners(lab);if(r)return{pts:r,found:true}}
+  // 2) look for the paper's four straight edges
+  const hq=houghQuad(L,w,h);if(hq)return{pts:hq.map(([x,y])=>[x/k,y/k]),found:true};
+  // 3) fall back to the largest bright area
+  const hist=new Array(256).fill(0),sc=new Uint8Array(N);for(let i=0,j=0;j<N;i+=4,j++){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=Math.max(0,Math.min(255,Math.round(mx-(mx-mn)*.8)));sc[j]=v;hist[v]++}
+  const t=otsu(hist,N),lb=new Int32Array(N),q=new Int32Array(N);let best=0,bestL=0,Lb=0;
+  for(let s=0;s<N;s++){if(sc[s]<=t||lb[s])continue;Lb++;let qh=0,qt=0,n=0;q[qt++]=s;lb[s]=Lb;
+    while(qh<qt){const p=q[qh++];n++;const x=p%w;for(const nb of[x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w])if(nb>=0&&nb<N&&!lb[nb]&&sc[nb]>t){lb[nb]=Lb;q[qt++]=nb}}
+    if(n>best){best=n;bestL=Lb}}
+  const m=new Uint8Array(N);for(let p=0;p<N;p++)m[p]=lb[p]===bestL?1:0;const r=corners(m);
+  return r?{pts:r,found:true}:{pts:def,found:false}}
 function homog(src,dst){const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=dst[i],[X,Y]=src[i];A.push([x,y,1,0,0,0,-x*X,-y*X]);B.push(X);A.push([0,0,0,x,y,1,-x*Y,-y*Y]);B.push(Y)}
   for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];
     for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
@@ -505,9 +540,12 @@ function whiten(c){const w=c.width,h=c.height,g=c.getContext('2d',{willReadFrequ
   for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)for(let ch=0;ch<3;ch++){let mx=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=Math.min(bw-1,Math.max(0,x+dx)),yy=Math.min(bh-1,Math.max(0,y+dy));mx=Math.max(mx,m[(yy*bw+xx)*4+ch])}sd.data[(y*bw+x)*4+ch]=mx}
   sg.putImageData(sd,0,0);const b=document.createElement('canvas');b.width=w;b.height=h;const bg=b.getContext('2d',{willReadFrequently:true});bg.imageSmoothingEnabled=true;bg.imageSmoothingQuality='high';bg.drawImage(s,0,0,w,h);
   const B=bg.getImageData(0,0,w,h).data,I=g.getImageData(0,0,w,h),d=I.data;
-  for(let i=0;i<d.length;i+=4)for(let ch=0;ch<3;ch++){const v=d[i+ch]/Math.max(60,B[i+ch])*255;d[i+ch]=Math.max(0,Math.min(255,(v-25)*1.12))}
+  for(let i=0;i<d.length;i+=4){let l=0;for(let ch=0;ch<3;ch++){const v=d[i+ch]/Math.max(50,B[i+ch])*255;d[i+ch]=v;l+=v}l/=3;
+    for(let ch=0;ch<3;ch++){let v=d[i+ch];v=l>215?255:Math.max(0,Math.min(255,(v-40)*1.25));d[i+ch]=v}}
   g.putImageData(I,0,0)}
-function warp(bmp,pts,enh){const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(D(pts[0],pts[1]),D(pts[3],pts[2])),H=Math.max(D(pts[0],pts[3]),D(pts[1],pts[2]));
+function warp(bmp0,pts0,enh){const s0=Math.min(1,2000/Math.max(bmp0.width,bmp0.height)),mx=pts0.reduce((a,p)=>a+p[0],0)/4,my=pts0.reduce((a,p)=>a+p[1],0)/4,pts=pts0.map(([x,y])=>[(x+(mx-x)*.008)*s0,(y+(my-y)*.008)*s0]);
+  let bmp=bmp0;if(s0<1){const t=document.createElement('canvas');t.width=Math.round(bmp0.width*s0);t.height=Math.round(bmp0.height*s0);t.getContext('2d').drawImage(bmp0,0,0,t.width,t.height);bmp=t}
+  const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(D(pts[0],pts[1]),D(pts[3],pts[2])),H=Math.max(D(pts[0],pts[3]),D(pts[1],pts[2]));
   const k=Math.min(1,2200/Math.max(W,H));W=Math.max(10,Math.round(W*k));H=Math.max(10,Math.round(H*k));
   const sc=document.createElement('canvas');sc.width=bmp.width;sc.height=bmp.height;const sg=sc.getContext('2d',{willReadFrequently:true});sg.drawImage(bmp,0,0);
   const sd=sg.getImageData(0,0,sc.width,sc.height).data,SW=sc.width,SH=sc.height,h=homog(pts,[[0,0],[W,0],[W,H],[0,H]]);
@@ -516,11 +554,13 @@ function warp(bmp,pts,enh){const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=
     if(!(X>=0&&Y>=0&&X<SW-1&&Y<SH-1)){o[j]=o[j+1]=o[j+2]=255;continue}
     const xi=X|0,yi=Y|0,fx=X-xi,fy=Y-yi,i0=(yi*SW+xi)*4,i1=i0+4,i2=i0+SW*4,i3=i2+4;
     for(let c=0;c<3;c++)o[j+c]=(sd[i0+c]*(1-fx)+sd[i1+c]*fx)*(1-fy)+(sd[i2+c]*(1-fx)+sd[i3+c]*fx)*fy}
-  og.putImageData(od,0,0);if(enh)whiten(oc);return new Promise(r=>oc.toBlob(r,'image/jpeg',.88))}
+  og.putImageData(od,0,0);if(enh)whiten(oc);return new Promise((r,no)=>oc.toBlob(x=>x?r(x):no(new Error('toBlob')),'image/jpeg',.88))}
 function cropFlow(blob){return new Promise(async done=>{let bmp;try{bmp=await createImageBitmap(blob)}catch{done(blob);return}
   const f=findPaper(bmp);crop={bmp,blob,done,pts:f.pts};
   $('#cropMsg').textContent=f.found?'حدّدنا الفاتورة تلقائيًا. لو الأركان مش مظبوطة، اسحب النقط الأربعة على أركان الورقة.':'ما قدرناش نحدد الفاتورة تلقائيًا. اسحب النقط الأربعة على أركان الورقة.';
-  $('#dCrop').showModal();drawCrop()})}
+  cropMode(1);$('#dCrop').showModal();drawCrop()})}
+function cropMode(n){$('#cropW').hidden=n!==1;$('#cEnhRow').hidden=n!==1;$('#cropA1').hidden=n!==1;$('#cropRes').hidden=n!==2;$('#cropA2').hidden=n!==2;$('#cropErr').hidden=true;
+  $('#cropMsg').hidden=n!==1;if(n===1)requestAnimationFrame(drawCrop)}
 function drawCrop(){if(!crop)return;const c=$('#cropC'),b=crop.bmp,W=Math.max(200,$('#cropW').clientWidth-28),k=Math.min(W/b.width,(innerHeight*.56)/b.height);
   c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);crop.k=k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);$('#cropS').setAttribute('viewBox','0 0 '+c.width+' '+c.height);placeCrop()}
 function placeCrop(){const k=crop.k;document.querySelectorAll('#cropB .hd').forEach(hd=>{const[x,y]=crop.pts[+hd.dataset.i];hd.style.left=x*k+'px';hd.style.top=y*k+'px'});
@@ -534,7 +574,11 @@ function cropDone(v){const c=crop;crop=null;if($('#dCrop').open)$('#dCrop').clos
 $('#dCrop').addEventListener('close',()=>{if(crop)cropDone(null)});
 $('#bCropRaw').onclick=()=>cropDone(crop?.blob||null);
 $('#bCropOk').onclick=async()=>{if(!crop)return;const b=$('#bCropOk');b.disabled=true;b.textContent='جارٍ القص…';await new Promise(r=>setTimeout(r,30));
-  try{cropDone(await warp(crop.bmp,crop.pts,$('#cEnh').checked))}catch{cropDone(crop?.blob||null)}finally{b.disabled=false;b.textContent='قص واستخدام'}};
+  try{const out=await warp(crop.bmp,crop.pts,$('#cEnh').checked);crop.out=out;$('#cropImg').src=URL.createObjectURL(out);cropMode(2)}
+  catch(x){const e=$('#cropErr');e.hidden=false;e.textContent='تعذّر القص على هذا الجهاز ('+(x?.message||x?.name||'?')+'). جرّب مرة تانية، أو استخدم «الصورة كما هي».'}
+  finally{b.disabled=false;b.textContent='قص'}};
+$('#bCropUse').onclick=()=>cropDone(crop?.out||crop?.blob||null);
+$('#bCropBack').onclick=()=>cropMode(1);
 
 /* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
 let attCur=null;
