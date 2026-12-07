@@ -343,18 +343,25 @@ $('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',
 async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
 const OKT=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
 const EXT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heic'};
+async function sniff(b){try{const u=new Uint8Array(await b.slice(0,1100).arrayBuffer()),t=new TextDecoder('latin1').decode(u);
+  if(t.includes('%PDF-'))return 'application/pdf';if(u[0]===0xFF&&u[1]===0xD8&&u[2]===0xFF)return 'image/jpeg';
+  if(u[0]===0x89&&t.slice(1,4)==='PNG')return 'image/png';if(t.slice(0,4)==='RIFF'&&t.slice(8,12)==='WEBP')return 'image/webp';
+  if(t.slice(0,4)==='GIF8')return 'image/gif';if(t.slice(4,8)==='ftyp'&&/heic|heix|mif1|msf1|hevc/.test(t.slice(8,12)))return 'image/heic';}catch{}return ''}
 const typeOf=(b,name)=>{const t=(b.type||'').split(';')[0].trim().toLowerCase();if(OKT.includes(t))return t;return EXT[(String(name).split('.').pop()||'').toLowerCase()]||t};
 const attErr=m=>{attBad=m;lastAttErr=m;pending=null;const e=$('#invErr');e.hidden=false;e.textContent=m;$('#attPrev').hidden=true};
 async function onFile(ev){$('#invErr').hidden=true;$('#bNoAtt').hidden=true;const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
   if(!f.size){attErr('الملف وصل فاضي من الجهاز. لو الملف على Google Drive أو واتساب، نزّله على الجهاز الأول ثم اختره، أو صوّر الفاتورة.');return}
   let raw;try{raw=new Blob([await f.arrayBuffer()],{type:f.type})}catch(x){attErr('تعذّر قراءة الملف من الجهاز ('+(x?.name||'read')+'). نزّله على الجهاز الأول ثم اختره، أو صوّر الفاتورة.');return}
-  let blob=f.type.startsWith('image/')?await shrink(f):raw,type=typeOf(blob,f.name);
+  const real=await sniff(raw)||typeOf(raw,f.name);
+  if(real==='image/heic'){const sm=await shrink(new Blob([raw],{type:'image/heic'}));if(sm.type==='image/jpeg'){pending={blob:sm,name:f.name,type:'image/jpeg'};keepAtt=false;attBad='';showPick(sm,f.name);return}
+    attErr('الصورة بصيغة HEIC وما ينفعش تتقري هنا. صوّر الفاتورة من زر «تصوير الفاتورة» أو اختر صورة JPG أو ملف PDF.');return}
+  let blob=real.startsWith('image/')?await shrink(new Blob([raw],{type:real})):new Blob([raw],{type:real}),type=blob.type==='image/jpeg'?'image/jpeg':real;
   if(blob===f&&type.startsWith('image/')&&!OKT.includes(type)){attErr('صيغة الصورة غير مدعومة. صوّرها من زر «تصوير الفاتورة» أو اختر صورة JPG أو PDF.');return}
-  if(!OKT.includes(type)){attErr('نوع الملف غير مدعوم. اختر صورة أو ملف PDF.');return}
+  if(!OKT.includes(type)){attErr('الملف «'+f.name+'» مش صورة ولا PDF'+(f.type?' (نوعه '+f.type+')':'')+'. اختر صورة الفاتورة أو ملف PDF.');return}
   if(blob.size>20*1024*1024){attErr('الملف أكبر من 20 ميجابايت. صوّر الفاتورة بدل الملف، أو اختر ملفًا أصغر.');return}
-  pending={blob,name:f.name,type};keepAtt=false;attBad='';
-  const p=$('#attPrev');p.hidden=false;
-  p.innerHTML=(pending.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'')+`<span>${esc(f.name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
+  pending={blob,name:f.name,type};keepAtt=false;attBad='';showPick(blob,f.name)}
+function showPick(blob,name){const p=$('#attPrev');p.hidden=false;
+  p.innerHTML=(blob.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'<span class="na" style="font-size:12px">PDF</span>')+`<span>${esc(name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
   $('#attX').onclick=()=>{pending=null;attBad='';p.hidden=true;p.innerHTML=''}}
 $('#fCam').addEventListener('change',onFile);$('#fPick').addEventListener('change',onFile);
 
