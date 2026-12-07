@@ -106,6 +106,12 @@ body[data-brand=dit]{--hd:#1B1650;--hdk:#B4ADEB;--hdt:#DAD6F7;--hda:#5ED6D6;--hd
 .brands label:has(input:checked){border-color:var(--teal);background:var(--tint);font-weight:600}.brands label:has(input:disabled){opacity:.45;cursor:not-allowed}
 .brands input{position:absolute;opacity:0;pointer-events:none}.brands label:focus-within{outline:3px solid #5FB7C6;outline-offset:2px}
 .brands .lp{height:44px;display:flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:8px;width:100%}.brands .lp img{max-height:100%;max-width:100%}
+.cropw{display:flex;justify-content:center;background:#111;border-radius:12px;padding:14px;touch-action:none}
+.cropbox{position:relative;direction:ltr;line-height:0}.cropbox canvas{display:block;border-radius:4px}
+#cropS{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#cropP{fill:rgba(95,183,198,.18);stroke:#5FB7C6;stroke-width:2.5}
+.hd{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(255,255,255,.25);border:3px solid #5FB7C6;box-shadow:0 0 0 2px rgba(0,0,0,.35);cursor:grab;touch-action:none}
+.hd::after{content:"";position:absolute;inset:-12px}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);min-height:44px}.chk input{width:20px;height:20px;accent-color:var(--teal)}
 .pp .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.pp .plogo{flex:none;border-radius:8px;padding:6px 10px}.pp .plogo img{height:46px;max-height:none;margin:0;display:block}
 @media(max-width:600px){.blogo{height:46px;padding:6px 10px}}
 /* app layer: cards, bottom bar and sheets on phones */
@@ -205,7 +211,12 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div class="acts"><button class="pri" id="bCoSave">إضافة</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 <dialog id="dView"><div class="vh"><b>عرض التقرير</b><div class="acts"><button class="pri" id="bVPdf">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div><div id="pv"></div></dialog>
-<dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل الملف</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
+<dialog id="dCrop"><div class="dlg"><h2>قص الفاتورة</h2><p class="opt" id="cropMsg" style="margin:0;font-size:13.5px"></p>
+<div class="cropw" id="cropW"><div class="cropbox" id="cropB"><canvas id="cropC"></canvas><svg id="cropS" aria-hidden="true"><polygon id="cropP"/></svg>
+<span class="hd" data-i="0" aria-label="الركن الأعلى الأيسر"></span><span class="hd" data-i="1" aria-label="الركن الأعلى الأيمن"></span><span class="hd" data-i="2" aria-label="الركن الأسفل الأيمن"></span><span class="hd" data-i="3" aria-label="الركن الأسفل الأيسر"></span></div></div>
+<label class="chk"><input type="checkbox" id="cEnh" checked>تفتيح الورقة وإزالة الظل (شكل المسح الضوئي)</label>
+<div class="acts"><button class="pri" id="bCropOk">قص واستخدام</button><button class="sec" id="bCropRaw">الصورة كما هي</button></div></div></dialog>
+<dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
 <dialog id="dDel"><div class="dlg"><h2>حذف القيد؟</h2><p id="delTxt" style="margin:0"></p><div class="acts"><button class="pri" id="bDelOk" style="background:var(--bad)">حذف</button><button class="ghost" data-close>إلغاء</button></div></div></dialog>
 <div id="toast" role="status"></div><div id="stage" aria-hidden="true"></div>
 
@@ -341,7 +352,7 @@ function recalc(){const n=num($('#iNet').value),x=split(isNaN(n)?0:n,vatOn());$(
   const tot=x.total,rem=calc(entries.filter(e=>coOf(e)===$('#iCo').value&&e.id!==editId)).bal,w=$('#invWarn');
   if(tot>0&&tot>rem){w.hidden=false;w.textContent='الفاتورة أكبر من الباقي في عهدة هذه الشركة ('+fmt(rem)+' ر.س). يمكنك حفظها، وسيظهر الفرق مستحقًا لك من الشركة.'}else w.hidden=true}
 $('#iNet').addEventListener('input',recalc);$('#iCo').addEventListener('change',recalc);document.querySelectorAll('input[name=vat]').forEach(r=>r.addEventListener('change',recalc));
-async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
+async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),s=Math.min(1,2400/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.82))}catch{return f}}
 const OKT=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
 const EXT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heic'};
 async function sniff(b){try{const u=new Uint8Array(await b.slice(0,1100).arrayBuffer()),t=new TextDecoder('latin1').decode(u);
@@ -360,6 +371,7 @@ async function onFile(ev){$('#invErr').hidden=true;$('#bNoAtt').hidden=true;cons
   if(blob===f&&type.startsWith('image/')&&!OKT.includes(type)){attErr('صيغة الصورة غير مدعومة. صوّرها من زر «تصوير الفاتورة» أو اختر صورة JPG أو PDF.');return}
   if(!OKT.includes(type)){attErr('الملف «'+f.name+'» مش صورة ولا PDF'+(f.type?' (نوعه '+f.type+')':'')+'. اختر صورة الفاتورة أو ملف PDF.');return}
   if(blob.size>20*1024*1024){attErr('الملف أكبر من 20 ميجابايت. صوّر الفاتورة بدل الملف، أو اختر ملفًا أصغر.');return}
+  if(type.startsWith('image/')){const out=await cropFlow(blob);if(!out)return;blob=out;type=out.type||'image/jpeg'}
   pending={blob,name:f.name,type};keepAtt=false;attBad='';showPick(blob,f.name)}
 function showPick(blob,name){const p=$('#attPrev');p.hidden=false;
   p.innerHTML=(blob.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'<span class="na" style="font-size:12px">PDF</span>')+`<span>${esc(name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
@@ -467,6 +479,63 @@ $('#fName').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('
   const b=$('#bName');b.disabled=true;
   try{await saveLabel(v);$('#dName').close();toast('أهلًا '+v);if(!cosOf(me).length)setTimeout(()=>askCo(),300)}catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
 
+/* invoice photo cleanup: find the paper, let the person fix the 4 corners, straighten it and whiten the page */
+let crop=null;
+function otsu(h,n){let sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,best=-1,t=128;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=n-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;t=i}}return t}
+function findPaper(bmp){const k=Math.min(1,360/Math.max(bmp.width,bmp.height)),w=Math.max(2,Math.round(bmp.width*k)),h=Math.max(2,Math.round(bmp.height*k)),N=w*h;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(bmp,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+  const sc=new Uint8Array(N),hist=new Array(256).fill(0);
+  for(let i=0,j=0;j<N;i+=4,j++){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]),v=Math.max(0,Math.min(255,Math.round(mx-(mx-mn)*.8)));sc[j]=v;hist[v]++}
+  const t=otsu(hist,N),lab=new Int32Array(N),q=new Int32Array(N);let best=0,bestL=0,L=0;
+  for(let s=0;s<N;s++){if(sc[s]<=t||lab[s])continue;L++;let qh=0,qt=0,n=0;q[qt++]=s;lab[s]=L;
+    while(qh<qt){const p=q[qh++];n++;const x=p%w;for(const nb of [x>0?p-1:-1,x<w-1?p+1:-1,p-w,p+w])if(nb>=0&&nb<N&&!lab[nb]&&sc[nb]>t){lab[nb]=L;q[qt++]=nb}}
+    if(n>best){best=n;bestL=L}}
+  const def=[[.06,.06],[.94,.06],[.94,.94],[.06,.94]].map(([a,b])=>[a*bmp.width,b*bmp.height]);
+  if(best<N*.08||best>N*.97)return{pts:def,found:false};
+  let tl,tr,br,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
+  for(let p=0;p<N;p++){if(lab[p]!==bestL)continue;const x=p%w,y=(p/w)|0,s1=x+y,s2=x-y;if(s1<a1){a1=s1;tl=[x,y]}if(s1>a2){a2=s1;br=[x,y]}if(s2>a3){a3=s2;tr=[x,y]}if(s2<a4){a4=s2;bl=[x,y]}}
+  return{pts:[tl,tr,br,bl].map(([x,y])=>[(x+.5)/k,(y+.5)/k]),found:true}}
+function homog(src,dst){const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=dst[i],[X,Y]=src[i];A.push([x,y,1,0,0,0,-x*X,-y*X]);B.push(X);A.push([0,0,0,x,y,1,-x*Y,-y*Y]);B.push(Y)}
+  for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+  return B.map((b,i)=>b/A[i][i])}
+function whiten(c){const w=c.width,h=c.height,g=c.getContext('2d',{willReadFrequently:true}),bw=Math.max(8,Math.round(w/28)),bh=Math.max(8,Math.round(h/28));
+  const s=document.createElement('canvas');s.width=bw;s.height=bh;const sg=s.getContext('2d',{willReadFrequently:true});sg.drawImage(c,0,0,bw,bh);
+  const sd=sg.getImageData(0,0,bw,bh),m=new Uint8ClampedArray(sd.data);
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)for(let ch=0;ch<3;ch++){let mx=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=Math.min(bw-1,Math.max(0,x+dx)),yy=Math.min(bh-1,Math.max(0,y+dy));mx=Math.max(mx,m[(yy*bw+xx)*4+ch])}sd.data[(y*bw+x)*4+ch]=mx}
+  sg.putImageData(sd,0,0);const b=document.createElement('canvas');b.width=w;b.height=h;const bg=b.getContext('2d',{willReadFrequently:true});bg.imageSmoothingEnabled=true;bg.imageSmoothingQuality='high';bg.drawImage(s,0,0,w,h);
+  const B=bg.getImageData(0,0,w,h).data,I=g.getImageData(0,0,w,h),d=I.data;
+  for(let i=0;i<d.length;i+=4)for(let ch=0;ch<3;ch++){const v=d[i+ch]/Math.max(60,B[i+ch])*255;d[i+ch]=Math.max(0,Math.min(255,(v-25)*1.12))}
+  g.putImageData(I,0,0)}
+function warp(bmp,pts,enh){const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(D(pts[0],pts[1]),D(pts[3],pts[2])),H=Math.max(D(pts[0],pts[3]),D(pts[1],pts[2]));
+  const k=Math.min(1,2200/Math.max(W,H));W=Math.max(10,Math.round(W*k));H=Math.max(10,Math.round(H*k));
+  const sc=document.createElement('canvas');sc.width=bmp.width;sc.height=bmp.height;const sg=sc.getContext('2d',{willReadFrequently:true});sg.drawImage(bmp,0,0);
+  const sd=sg.getImageData(0,0,sc.width,sc.height).data,SW=sc.width,SH=sc.height,h=homog(pts,[[0,0],[W,0],[W,H],[0,H]]);
+  const oc=document.createElement('canvas');oc.width=W;oc.height=H;const og=oc.getContext('2d',{willReadFrequently:true}),od=og.createImageData(W,H),o=od.data;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=h[6]*x+h[7]*y+1,X=(h[0]*x+h[1]*y+h[2])/z,Y=(h[3]*x+h[4]*y+h[5])/z,j=(y*W+x)*4;o[j+3]=255;
+    if(!(X>=0&&Y>=0&&X<SW-1&&Y<SH-1)){o[j]=o[j+1]=o[j+2]=255;continue}
+    const xi=X|0,yi=Y|0,fx=X-xi,fy=Y-yi,i0=(yi*SW+xi)*4,i1=i0+4,i2=i0+SW*4,i3=i2+4;
+    for(let c=0;c<3;c++)o[j+c]=(sd[i0+c]*(1-fx)+sd[i1+c]*fx)*(1-fy)+(sd[i2+c]*(1-fx)+sd[i3+c]*fx)*fy}
+  og.putImageData(od,0,0);if(enh)whiten(oc);return new Promise(r=>oc.toBlob(r,'image/jpeg',.88))}
+function cropFlow(blob){return new Promise(async done=>{let bmp;try{bmp=await createImageBitmap(blob)}catch{done(blob);return}
+  const f=findPaper(bmp);crop={bmp,blob,done,pts:f.pts};
+  $('#cropMsg').textContent=f.found?'حدّدنا الفاتورة تلقائيًا. لو الأركان مش مظبوطة، اسحب النقط الأربعة على أركان الورقة.':'ما قدرناش نحدد الفاتورة تلقائيًا. اسحب النقط الأربعة على أركان الورقة.';
+  $('#dCrop').showModal();drawCrop()})}
+function drawCrop(){if(!crop)return;const c=$('#cropC'),b=crop.bmp,W=Math.max(200,$('#cropW').clientWidth-28),k=Math.min(W/b.width,(innerHeight*.56)/b.height);
+  c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);crop.k=k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);$('#cropS').setAttribute('viewBox','0 0 '+c.width+' '+c.height);placeCrop()}
+function placeCrop(){const k=crop.k;document.querySelectorAll('#cropB .hd').forEach(hd=>{const[x,y]=crop.pts[+hd.dataset.i];hd.style.left=x*k+'px';hd.style.top=y*k+'px'});
+  $('#cropP').setAttribute('points',crop.pts.map(([x,y])=>(x*k).toFixed(1)+','+(y*k).toFixed(1)).join(' '))}
+document.querySelectorAll('#cropB .hd').forEach(hd=>{hd.addEventListener('pointerdown',ev=>{ev.preventDefault();hd.setPointerCapture(ev.pointerId);hd.dataset.drag='1'});
+  hd.addEventListener('pointermove',ev=>{if(!hd.dataset.drag||!crop)return;const r=$('#cropC').getBoundingClientRect(),k=crop.k;
+    crop.pts[+hd.dataset.i]=[Math.max(0,Math.min(r.width,ev.clientX-r.left))/k,Math.max(0,Math.min(r.height,ev.clientY-r.top))/k];placeCrop()});
+  const end=()=>{delete hd.dataset.drag};hd.addEventListener('pointerup',end);hd.addEventListener('pointercancel',end)});
+addEventListener('resize',()=>{if($('#dCrop').open)drawCrop()});
+function cropDone(v){const c=crop;crop=null;if($('#dCrop').open)$('#dCrop').close();c?.done(v)}
+$('#dCrop').addEventListener('close',()=>{if(crop)cropDone(null)});
+$('#bCropRaw').onclick=()=>cropDone(crop?.blob||null);
+$('#bCropOk').onclick=async()=>{if(!crop)return;const b=$('#bCropOk');b.disabled=true;b.textContent='جارٍ القص…';await new Promise(r=>setTimeout(r,30));
+  try{cropDone(await warp(crop.bmp,crop.pts,$('#cEnh').checked))}catch{cropDone(crop?.blob||null)}finally{b.disabled=false;b.textContent='قص واستخدام'}};
+
 /* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
 let attCur=null;
 async function pdfjs(){await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
@@ -495,10 +564,12 @@ async function showAtt(e){attCur=e;const box=$('#box'),src=attSrc(e),isImg=(e.at
 $('#dBox').addEventListener('close',()=>{attCur=null});
 $('#bAttDl').onclick=async()=>{const e=attCur;if(!e)return;const b=$('#bAttDl');b.disabled=true;
   try{const base0=(e.attachName||('فاتورة '+(e.desc||'')+' '+(e.date||''))).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'-');
-    if(Array.isArray(e.attachPages)&&e.attachFrom==='pdf'){await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
-      for(let i=0;i<e.attachPages.length;i++){const r=await fetch('/_blob/'+e.attachPages[i]);if(!r.ok)throw 0;const jb=new Blob([await r.arrayBuffer()],{type:'image/jpeg'}),u=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(jb)});
+    const imgs=Array.isArray(e.attachPages)&&e.attachPages.length?e.attachPages.map(id=>'/_blob/'+id):(e.attachType||'').startsWith('image/')?[attSrc(e)]:null;
+    if(imgs){await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+      for(let i=0;i<imgs.length;i++){const r=await fetch(imgs[i]);if(!r.ok)throw 0;const rb=await r.blob(),jb=rb.type&&rb.type.startsWith('image/')?rb:new Blob([rb],{type:'image/jpeg'}),u=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(jb)});
         const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=u});const W=595.28,H=841.89,k=Math.min(W/im.width,H/im.height);
-        if(i)pdf.addPage();pdf.addImage(u,'JPEG',(W-im.width*k)/2,0,im.width*k,im.height*k)}
+        const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0);
+        if(i)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.9),'JPEG',(W-im.width*k)/2,0,im.width*k,im.height*k)}
       await saveFile(base0+'.pdf',pdf.output('blob'));return}
     const r=await fetch(attSrc(e));if(!r.ok)throw 0;const bl=await r.blob();
     const ext=(e.attachType||'').includes('pdf')?'pdf':(e.attachType||'').includes('png')?'png':(e.attachType||'').includes('webp')?'webp':'jpg';
