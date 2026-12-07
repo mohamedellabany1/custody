@@ -53,6 +53,7 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}td.n,th.n{text-align:left}
 tfoot td{font-weight:600;color:var(--ink);border-bottom:0;border-top:2px solid var(--ink)}
 .empty{color:var(--mute);font-size:14px;padding:14px 4px}
 .lnk{background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:0;min-height:32px}
+.na{display:inline-block;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:400}
 .ed{display:inline-block;font-size:11px;color:var(--warn);background:var(--warnbg);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:500}.ac{white-space:nowrap}.ac .lnk{margin-inline-end:10px}
 .del{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px;min-height:32px}
 .note{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;margin-top:14px}
@@ -175,7 +176,7 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div class="calc"><div><span>قبل الضريبة</span><b class="num" id="oNet">0.00</b></div><div><span>الضريبة 15%</span><b class="num" id="oVat">0.00</b></div><div><span>الإجمالي</span><b class="num" id="oTot">0.00</b></div></div>
 <div><div style="font-size:14px;font-weight:500;color:var(--ink);margin-bottom:6px">المرفق</div><div class="attb"><label class="btn2">تصوير الفاتورة<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label><label class="btn2">اختيار ملف<input type="file" accept="image/*,application/pdf" id="fPick" hidden></label></div><div class="prev" id="attPrev" hidden></div></div>
 <p class="warn" id="invWarn" hidden></p><p class="err" id="invErr" hidden></p>
-<div class="acts"><button class="pri" id="bPost">ترحيل</button><button type="button" class="ghost" data-close>إلغاء</button></div>
+<div class="acts"><button class="pri" id="bPost">ترحيل</button><button type="button" class="sec" id="bNoAtt" hidden>حفظ بدون مرفق</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 
 <dialog id="dRec"><form id="fRec" novalidate>
@@ -222,7 +223,8 @@ const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>n
 let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
 let viewUid=null,entries=[],unE=null,unP=null,unMe=null,people=[],names={},myLabel='',pending=null,delId=null;
 const demoStore={};
-let myCos=[],curCo=null,afterCo=null,editId=null,keepAtt=false;
+let lastAttErr='';
+let myCos=[],curCo=null,afterCo=null,editId=null,keepAtt=false,attBad='',noAtt=false;
 let canWrite=true,myDocExists=false,nameAsked=false,skipName=false;
 let chain=Promise.resolve();const q=f=>(chain=chain.then(f,f));
 
@@ -268,12 +270,13 @@ function render(){
   $('#who').textContent=(demo?'وضع تجربة · البيانات لا تُحفظ · ':'')+'عهدة: '+nameOf(viewUid);
   const recs=t.rows.filter(e=>e.type==='receipt'),invs=t.rows.filter(e=>e.type==='invoice');
   $('#recN').textContent=recs.length?recs.length+' دفعة':'';
+  const noA=e=>e.type==='invoice'&&!e.attachId&&!e.attachUrl?(e.attachError?' <small class="ed">المرفق لم يُرفع</small>':' <small class="na">بدون مرفق</small>'):'';
   const AC=canWrite||admin,del=e=>AC?`<td class="ac">${canWrite?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</td>`:'',ed=e=>e.editedAt?' <small class="ed">معدّلة</small>':'';
   const cardAct=e=>`<div class="cact">${e.attachId||e.attachUrl?`<button class="lnk" data-att="${esc(e.id)}">المرفق</button>`:''}${canWrite?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</div>`;
   const recCards=recs.length?`<div class="cards">${recs.map(e=>`<article class="crd rc"><div class="r1"><b>استلام عهدة${ed(e)}</b><b class="amt num">+${fmt(e.amount)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div>${cardAct(e)}</article>`).join('')}</div>`:'';
-  const invCards=invs.length?`<div class="cards">${[...invs].reverse().map(e=>`<article class="crd"><div class="r1"><b>${esc(e.desc)}${ed(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div><div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي الفواتير</b><b class="num">${fmt(t.spent)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(t.net)}</span><span>الضريبة ${fmt(t.vat)}</span></div></div></div>`:'';
+  const invCards=invs.length?`<div class="cards">${[...invs].reverse().map(e=>`<article class="crd"><div class="r1"><b>${esc(e.desc)}${ed(e)}${noA(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div>${e.attachError&&!e.attachId?`<div class="r2" style="color:var(--warn)">سبب عدم رفع المرفق: ${esc(e.attachError)}</div>`:''}<div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي الفواتير</b><b class="num">${fmt(t.spent)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(t.net)}</span><span>الضريبة ${fmt(t.vat)}</span></div></div></div>`:'';
   $('#recT').innerHTML=recs.length?`<div class="tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${AC?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}${ed(e)}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${recCards}`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
-  $('#invT').innerHTML=invs.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${invs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${e.attachId||e.attachUrl?`<button class="lnk" data-att="${esc(e.id)}">عرض</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(t.net)}</td><td class="n num">${fmt(t.vat)}</td><td class="n num">${fmt(t.spent)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
+  $('#invT').innerHTML=invs.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${invs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}${noA(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${e.attachId||e.attachUrl?`<button class="lnk" data-att="${esc(e.id)}">عرض</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(t.net)}</td><td class="n num">${fmt(t.vat)}</td><td class="n num">${fmt(t.spent)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
 }
 
 function renderPeople(){
@@ -312,6 +315,7 @@ async function saveEntry(e){
   const old=entries.find(x=>x.id===editId);if(!old)throw{code:'unavailable'};
   const n={...old,...e,createdAt:old.createdAt,createdBy:old.createdBy,editedAt:Date.now(),editedBy:me};delete n.id;delete n.bal;
   if(e.type==='invoice'&&!e.attachId&&!e.attachUrl&&!keepAtt){delete n.attachId;delete n.attachType;delete n.attachName;delete n.attachUrl}
+  if(e.type==='invoice'&&(e.attachId||e.attachUrl||keepAtt)&&!e.attachError)delete n.attachError;
   curCo=e.co;const id=editId;
   if(demo){demoStore[viewUid]=(demoStore[viewUid]||[]).map(x=>x.id===id?{...n,id}:x);entries=demoStore[viewUid];render();return}
   await q(()=>db.doc('custody/'+viewUid+'/entries/'+id).set(n));
@@ -340,19 +344,21 @@ async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=aw
 const OKT=['image/jpeg','image/png','image/webp','image/gif','application/pdf'];
 const EXT={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heic'};
 const typeOf=(b,name)=>{const t=(b.type||'').split(';')[0].trim().toLowerCase();if(OKT.includes(t))return t;return EXT[(String(name).split('.').pop()||'').toLowerCase()]||t};
-const attErr=m=>{const e=$('#invErr');e.hidden=false;e.textContent=m};
-async function onFile(ev){$('#invErr').hidden=true;const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
-  let blob=await shrink(f),type=typeOf(blob,f.name);
+const attErr=m=>{attBad=m;lastAttErr=m;pending=null;const e=$('#invErr');e.hidden=false;e.textContent=m;$('#attPrev').hidden=true};
+async function onFile(ev){$('#invErr').hidden=true;$('#bNoAtt').hidden=true;const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
+  if(!f.size){attErr('الملف وصل فاضي من الجهاز. لو الملف على Google Drive أو واتساب، نزّله على الجهاز الأول ثم اختره، أو صوّر الفاتورة.');return}
+  let raw;try{raw=new Blob([await f.arrayBuffer()],{type:f.type})}catch(x){attErr('تعذّر قراءة الملف من الجهاز ('+(x?.name||'read')+'). نزّله على الجهاز الأول ثم اختره، أو صوّر الفاتورة.');return}
+  let blob=f.type.startsWith('image/')?await shrink(f):raw,type=typeOf(blob,f.name);
   if(blob===f&&type.startsWith('image/')&&!OKT.includes(type)){attErr('صيغة الصورة غير مدعومة. صوّرها من زر «تصوير الفاتورة» أو اختر صورة JPG أو PDF.');return}
   if(!OKT.includes(type)){attErr('نوع الملف غير مدعوم. اختر صورة أو ملف PDF.');return}
   if(blob.size>20*1024*1024){attErr('الملف أكبر من 20 ميجابايت. صوّر الفاتورة بدل الملف، أو اختر ملفًا أصغر.');return}
-  pending={blob,name:f.name,type};keepAtt=false;
+  pending={blob,name:f.name,type};keepAtt=false;attBad='';
   const p=$('#attPrev');p.hidden=false;
   p.innerHTML=(pending.type.startsWith('image/')?`<img alt="" src="${URL.createObjectURL(blob)}">`:'')+`<span>${esc(f.name)}</span><button type="button" class="del" id="attX">إزالة</button>`;
-  $('#attX').onclick=()=>{pending=null;p.hidden=true;p.innerHTML=''}}
+  $('#attX').onclick=()=>{pending=null;attBad='';p.hidden=true;p.innerHTML=''}}
 $('#fCam').addEventListener('change',onFile);$('#fPick').addEventListener('change',onFile);
 
-function openInv(e){const f=$('#fInv');f.reset();editId=e?e.id:null;pending=null;keepAtt=false;
+function openInv(e){const f=$('#fInv');f.reset();editId=e?e.id:null;pending=null;keepAtt=false;attBad='';noAtt=false;$('#bNoAtt').hidden=true;
   if(e)curCo=coOf(e);fillCo('#iCo');$('#invErr').hidden=true;
   $('#invH').textContent=e?'تعديل فاتورة':'إضافة فاتورة';$('#bPost').textContent=e?'حفظ التعديل':'ترحيل';
   const p=$('#attPrev');p.hidden=true;p.innerHTML='';
@@ -367,12 +373,14 @@ function openRec(e){$('#fRec').reset();editId=e?e.id:null;if(e)curCo=coOf(e);fil
   if(e){$('#rDate').value=e.date||'';$('#rAmt').value=e.amount;$('#rNote').value=e.note||''}else $('#rDate').value=today();
   $('#dRec').showModal();$('#rAmt').focus()}
 $('#dInv').addEventListener('close',()=>{editId=null});$('#dRec').addEventListener('close',()=>{editId=null});
+$('#bNoAtt').onclick=()=>{noAtt=true;pending=null;attBad='';$('#attPrev').hidden=true;$('#bNoAtt').hidden=true;$('#fInv').requestSubmit()};
 $('#bInv').onclick=()=>{if(needName())return;if(needCo(()=>$('#bInv').click()))return;openInv(null)};
 $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   const err=$('#invErr'),n=num($('#iNet').value),desc=$('#iDesc').value.trim(),date=$('#iDate').value;
   err.hidden=false;
   if(!date){err.textContent='اختر تاريخ الفاتورة.';return}if(!desc){err.textContent='اكتب البيان: الفاتورة هذه لأي شيء؟';return}if(!(n>0)){err.textContent='اكتب مبلغ الفاتورة.';return}
-  err.hidden=true;const b=$('#bPost'),lbl=b.textContent;b.disabled=true;b.textContent='جارٍ الحفظ…';
+  if(attBad&&!noAtt){err.textContent='المرفق ما اتقبلش: '+attBad+' اختر ملف تاني، أو اضغط «حفظ بدون مرفق».';$('#bNoAtt').hidden=false;return}
+  err.hidden=true;const b=$('#bPost'),lbl=b.textContent;b.disabled=true;b.textContent=pending?'جارٍ رفع المرفق…':'جارٍ الحفظ…';
   let attFail='';const x=split(n,vatOn()),e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:x.net,vatOn:vatOn(),vat:x.vat,total:x.total};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
@@ -380,8 +388,9 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
           e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
         catch(x){attFail=upMsg(x)}}
       else attFail='رفع المرفقات غير متاح لحسابك.'}
-    const wasEdit=!!editId;await saveEntry(e);$('#dInv').close();
-    if(attFail)toast((wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة')+' بدون المرفق: '+attFail+' أضفه لاحقًا من «تعديل».',8000);else toast(wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة');
+    if(attFail){lastAttErr=attFail;err.hidden=false;err.textContent='الفاتورة لسه ما اتحفظتش، لأن المرفق ما اترفعش: '+attFail+' اضغط «ترحيل» تاني للمحاولة، أو «حفظ بدون مرفق».';$('#bNoAtt').hidden=false;return}
+    if(noAtt&&lastAttErr)e.attachError=lastAttErr;
+    const wasEdit=!!editId;await saveEntry(e);$('#dInv').close();toast(wasEdit?'حُفظ التعديل':'رُحّلت الفاتورة');
   }catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false;b.textContent=lbl}});
 
 $('#nInv').onclick=()=>$('#bInv').click();$('#nRec').onclick=()=>$('#bRec').click();$('#nView').onclick=()=>$('#bView').click();
@@ -456,20 +465,20 @@ async function showAtt(e){attCur=e;const box=$('#box'),src=attSrc(e),isImg=(e.at
   $('#dBox').showModal();if(isImg)return;
   try{await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
     const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const r=await fetch(src);if(!r.ok)throw new Error('http '+r.status);const data=new Uint8Array(await r.arrayBuffer());
+    let r;try{r=await fetch(src)}catch(x){throw new Error('fetch')}if(!r.ok)throw new Error('http '+r.status);const data=new Uint8Array(await r.arrayBuffer());
     const doc=await P.getDocument({data,isEvalSupported:false,disableFontFace:false}).promise;if(attCur!==e)return;
     box.innerHTML='';const W=Math.max(320,box.clientWidth||600),n=Math.min(doc.numPages,15);
     for(let i=1;i<=n;i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),sc=Math.min(2.2,W*(window.devicePixelRatio||1)/v0.width),v=pg.getViewport({scale:sc});
       const c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);box.appendChild(c);
       await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(attCur!==e)return}
     if(doc.numPages>n)box.insertAdjacentHTML('beforeend',`<div class="ld">عُرضت أول ${n} صفحة من ${doc.numPages}. نزّل الملف لرؤية الباقي.</div>`);
-  }catch(x){if(attCur===e)box.innerHTML='<div class="ld">تعذّر عرض الملف هنا. اضغط «تنزيل الملف» لفتحه على جهازك.</div>'}}
+  }catch(x){if(attCur===e)box.innerHTML='<div class="ld">تعذّر عرض الملف هنا ('+esc(String(x?.message||x?.name||'?').slice(0,60))+'). اضغط «تنزيل الملف» لفتحه على جهازك، أو <a href="'+esc(src)+'" target="_blank" rel="noopener">افتحه في نافذة جديدة</a>.</div>'}}
 $('#dBox').addEventListener('close',()=>{attCur=null});
 $('#bAttDl').onclick=async()=>{const e=attCur;if(!e)return;const b=$('#bAttDl');b.disabled=true;
   try{const r=await fetch(attSrc(e));if(!r.ok)throw 0;const bl=await r.blob();
     const ext=(e.attachType||'').includes('pdf')?'pdf':(e.attachType||'').includes('png')?'png':(e.attachType||'').includes('webp')?'webp':'jpg';
     const base=(e.attachName||('فاتورة '+(e.desc||'')+' '+(e.date||''))).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'-');
-    await saveFile(base+'.'+ext,bl)}catch{toast('تعذّر تنزيل الملف')}finally{b.disabled=false}};
+    await saveFile(base+'.'+ext,bl)}catch(x){$('#box').insertAdjacentHTML('beforeend','<div class="ld" style="color:var(--bad)">تعذّر تنزيل الملف.</div>')}finally{b.disabled=false}};
 
 /* exports */
 const libs={};
