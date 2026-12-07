@@ -314,7 +314,8 @@ async function saveEntry(e){
   if(!editId)return addEntry(e);
   const old=entries.find(x=>x.id===editId);if(!old)throw{code:'unavailable'};
   const n={...old,...e,createdAt:old.createdAt,createdBy:old.createdBy,editedAt:Date.now(),editedBy:me};delete n.id;delete n.bal;
-  if(e.type==='invoice'&&!e.attachId&&!e.attachUrl&&!keepAtt){delete n.attachId;delete n.attachType;delete n.attachName;delete n.attachUrl}
+  if(e.type==='invoice'&&!e.attachId&&!e.attachUrl&&!keepAtt){delete n.attachId;delete n.attachType;delete n.attachName;delete n.attachUrl;delete n.attachPages;delete n.attachFrom;delete n.attachNote}
+  if(e.attachId&&!e.attachPages){delete n.attachPages;delete n.attachFrom;delete n.attachNote}
   if(e.type==='invoice'&&(e.attachId||e.attachUrl||keepAtt)&&!e.attachError)delete n.attachError;
   curCo=e.co;const id=editId;
   if(demo){demoStore[viewUid]=(demoStore[viewUid]||[]).map(x=>x.id===id?{...n,id}:x);entries=demoStore[viewUid];render();return}
@@ -329,7 +330,7 @@ async function addEntry(e){
   await syncParent(viewUid,entries.filter(x=>x.id!==ref.id).concat([{...e,id:ref.id}]));
 }
 
-function upMsg(x){const c=x?.code||'';return c==='too_large'?'الملف أكبر من 20 ميجابايت.':c==='unsupported_type'?'نوع الملف غير مدعوم.':c==='quota_or_state'?'مساحة المرفقات امتلأت، بلّغ المحاسب.':c==='rate_limited'?'محاولات كثيرة، انتظر دقيقة.':c==='upstream_auth'?'أعد فتح الصفحة وسجّل الدخول.':'تعذّر رفع الملف'+(c?' ('+c+')':'')+'.'}
+function upMsg(x){const c=x?.code||'';return c==='pdf_read'?'ملف الـPDF ما اتقريش (ممكن يكون محمي بكلمة سر). صوّر الفاتورة بدل الملف.':c==='too_large'?'الملف أكبر من 20 ميجابايت.':c==='unsupported_type'?'نوع الملف غير مدعوم.':c==='quota_or_state'?'مساحة المرفقات امتلأت، بلّغ المحاسب.':c==='rate_limited'?'محاولات كثيرة، انتظر دقيقة.':c==='upstream_auth'?'أعد فتح الصفحة وسجّل الدخول.':'تعذّر رفع الملف'+(c?' ('+c+')':'')+'.'}
 function failMsg(e){if(e?.code==='invalid_argument'&&!admin)setTimeout(()=>block('حسابك لا يملك صلاحية التسجيل في هذه الصفحة، ولم يُحفظ ما كتبته. اطلب من المحاسب أن يضيفك بصلاحية تسمح بالتسجيل.'),0);return e?.code==='invalid_argument'?'ليس لديك صلاحية الإضافة. اطلب من المحاسب مشاركة الصفحة معك بصلاحية «مساهم».':e?.code==='quota_exceeded'?'امتلأت مساحة التخزين. تواصل مع المحاسب.':'تعذّر الحفظ، حاول مرة أخرى'+(e?.code?' ('+e.code+')':'')+'.'}
 
 /* invoice form */
@@ -391,8 +392,12 @@ $('#fInv').addEventListener('submit',async ev=>{ev.preventDefault();
   let attFail='';const x=split(n,vatOn()),e={type:'invoice',co:$('#iCo').value,date,invNo:$('#iNo').value.trim(),desc,net:x.net,vatOn:vatOn(),vat:x.vat,total:x.total};
   try{
     if(pending){if(demo){e.attachUrl=URL.createObjectURL(pending.blob);e.attachType=pending.type}
-      else if(assets){try{let a;try{a=await assets.upload(pending.blob,{type:pending.type})}catch(x){if(x?.code!=='store_unavailable')throw x;await new Promise(r=>setTimeout(r,1500));a=await assets.upload(pending.blob,{type:pending.type})}
-          e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
+      else if(assets){try{const up=async(bl,t)=>{try{return await assets.upload(bl,{type:t})}catch(x){if(x?.code!=='store_unavailable')throw x;await new Promise(r=>setTimeout(r,1500));return await assets.upload(bl,{type:t})}};
+          let a=null;try{a=await up(pending.blob,pending.type)}catch(x){if(!(x?.code==='unsupported_type'&&pending.type==='application/pdf'))throw x}
+          if(a){e.attachId=a.id;e.attachType=a.contentType||pending.type;e.attachName=pending.name}
+          else{b.textContent='جارٍ تحويل الـPDF لصور…';let r;try{r=await pdfToJpegs(pending.blob)}catch(x){throw{code:'pdf_read'}}
+            const ids=[];for(let i=0;i<r.pages.length;i++){b.textContent='جارٍ رفع صفحة '+(i+1)+' من '+r.pages.length+'…';ids.push((await up(r.pages[i],'image/jpeg')).id)}
+            e.attachId=ids[0];e.attachType='image/jpeg';e.attachPages=ids;e.attachFrom='pdf';e.attachName=pending.name;if(r.total>r.pages.length)e.attachNote='رُفعت أول '+r.pages.length+' صفحة من '+r.total}}
         catch(x){attFail=upMsg(x)}}
       else attFail='رفع المرفقات غير متاح لحسابك.'}
     if(attFail){lastAttErr=attFail;err.hidden=false;err.textContent='الفاتورة لسه ما اتحفظتش، لأن المرفق ما اترفعش: '+attFail+' اضغط «ترحيل» تاني للمحاولة، أو «حفظ بدون مرفق».';$('#bNoAtt').hidden=false;return}
@@ -464,14 +469,21 @@ $('#fName').addEventListener('submit',async ev=>{ev.preventDefault();const v=$('
 
 /* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
 let attCur=null;
+async function pdfjs(){await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return P}
+async function pdfToJpegs(blob,max=10){const P=await pdfjs(),doc=await P.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise,out=[];
+  for(let i=1;i<=Math.min(doc.numPages,max);i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(2.5,1500/v0.width)});
+    const c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:g,viewport:v}).promise;out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}
+  return {pages:out,total:doc.numPages}}
 const attSrc=e=>e.attachUrl||('/_blob/'+e.attachId);
 async function showAtt(e){attCur=e;const box=$('#box'),src=attSrc(e),isImg=(e.attachType||'').startsWith('image/');
   $('#boxH').textContent=(e.desc||'مرفق الفاتورة')+' · '+fmt(e.total)+' ر.س';
+  if(Array.isArray(e.attachPages)&&e.attachPages.length>1){box.innerHTML=e.attachPages.map((id,i)=>`<img alt="صفحة ${i+1}" src="/_blob/${esc(id)}" style="margin-bottom:10px">`).join('')+(e.attachNote?`<div class="ld">${esc(e.attachNote)}</div>`:'');$('#dBox').showModal();return}
   box.innerHTML=isImg?`<img alt="صورة الفاتورة" src="${esc(src)}">`:'<div class="ld">جارٍ فتح الملف…</div>';
   if(isImg){box.querySelector('img').onerror=()=>{box.innerHTML='<div class="ld">تعذّر عرض الصورة هنا. جرّب «تنزيل الملف».</div>'}}
   $('#dBox').showModal();if(isImg)return;
-  try{await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
-    const P=window.pdfjsLib;P.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  try{const P=await pdfjs();
     let r;try{r=await fetch(src)}catch(x){throw new Error('fetch')}if(!r.ok)throw new Error('http '+r.status);const data=new Uint8Array(await r.arrayBuffer());
     const doc=await P.getDocument({data,isEvalSupported:false,disableFontFace:false}).promise;if(attCur!==e)return;
     box.innerHTML='';const W=Math.max(320,box.clientWidth||600),n=Math.min(doc.numPages,15);
@@ -482,7 +494,13 @@ async function showAtt(e){attCur=e;const box=$('#box'),src=attSrc(e),isImg=(e.at
   }catch(x){if(attCur===e)box.innerHTML='<div class="ld">تعذّر عرض الملف هنا ('+esc(String(x?.message||x?.name||'?').slice(0,60))+'). اضغط «تنزيل الملف» لفتحه على جهازك، أو <a href="'+esc(src)+'" target="_blank" rel="noopener">افتحه في نافذة جديدة</a>.</div>'}}
 $('#dBox').addEventListener('close',()=>{attCur=null});
 $('#bAttDl').onclick=async()=>{const e=attCur;if(!e)return;const b=$('#bAttDl');b.disabled=true;
-  try{const r=await fetch(attSrc(e));if(!r.ok)throw 0;const bl=await r.blob();
+  try{const base0=(e.attachName||('فاتورة '+(e.desc||'')+' '+(e.date||''))).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'-');
+    if(Array.isArray(e.attachPages)&&e.attachFrom==='pdf'){await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');const pdf=new window.jspdf.jsPDF({unit:'pt',format:'a4'});
+      for(let i=0;i<e.attachPages.length;i++){const r=await fetch('/_blob/'+e.attachPages[i]);if(!r.ok)throw 0;const jb=new Blob([await r.arrayBuffer()],{type:'image/jpeg'}),u=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(jb)});
+        const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=u});const W=595.28,H=841.89,k=Math.min(W/im.width,H/im.height);
+        if(i)pdf.addPage();pdf.addImage(u,'JPEG',(W-im.width*k)/2,0,im.width*k,im.height*k)}
+      await saveFile(base0+'.pdf',pdf.output('blob'));return}
+    const r=await fetch(attSrc(e));if(!r.ok)throw 0;const bl=await r.blob();
     const ext=(e.attachType||'').includes('pdf')?'pdf':(e.attachType||'').includes('png')?'png':(e.attachType||'').includes('webp')?'webp':'jpg';
     const base=(e.attachName||('فاتورة '+(e.desc||'')+' '+(e.date||''))).replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]/g,'-');
     await saveFile(base+'.'+ext,bl)}catch(x){$('#box').insertAdjacentHTML('beforeend','<div class="ld" style="color:var(--bad)">تعذّر تنزيل الملف.</div>')}finally{b.disabled=false}};
