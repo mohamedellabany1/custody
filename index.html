@@ -158,10 +158,34 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 }
 @keyframes up{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){dialog[open]{animation:none!important}.nb:active,.pri:active,.sec:active,.co:active{transform:none}}
+/* motion layer, in the spirit of project tools: sliding tab pill, staggered lists, cards that fly to their new tab, day/night toggle */
+.thm{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hdl);background:transparent;color:var(--hdt);cursor:pointer;transition:background-color .2s,transform .2s;flex:none}
+.thm:hover{background:var(--hdc)}.thm:active{transform:scale(.92)}.thm:focus-visible{outline:3px solid var(--hda);outline-offset:2px}
+.thm .sun{transform-origin:12px 12px;transition:transform .5s cubic-bezier(.5,1.25,.75,1.25)}.thm .mc{transition:transform .45s cubic-bezier(.4,0,.2,1)}
+.thm .rays{transform-origin:12px 12px;transition:transform .5s cubic-bezier(.5,1.5,.75,1.25),opacity .35s}
+:root[data-theme=dark] .thm .sun{transform:scale(1.55)}:root[data-theme=dark] .thm .mc{transform:translateX(-8.5px)}:root[data-theme=dark] .thm .rays{transform:rotate(-45deg) scale(.4);opacity:0}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.flt .tabs{position:relative}.flt .tabs .ind{position:absolute;top:4px;bottom:4px;left:0;border-radius:9px;background:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.15);transition:transform .38s cubic-bezier(.3,1.25,.45,1),width .38s cubic-bezier(.3,1.25,.45,1);z-index:0}
+.flt .tabs button{position:relative;z-index:1;transition:color .25s}.flt .tabs button[aria-pressed=true]{background:transparent!important;border-color:transparent!important;color:var(--card)!important}
+.flt .tabs button b{transition:background-color .25s,color .25s}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+.in .crd,.in tbody tr{animation:rise .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes flash{0%{box-shadow:0 0 0 3px var(--teal);background:var(--tint)}100%{box-shadow:0 0 0 0 transparent}}
+.crd.flash,tr.flash td{animation:flash 1.6s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(min-width:701px){dialog[open]{animation:pop .24s cubic-bezier(.2,.9,.3,1.15)}dialog[open]::backdrop{animation:fade .2s}}
+.pri,.sec,.ghost,.lnk,.co,.person,.crd{transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s,background-color .2s,border-color .2s,color .2s}
+@media(hover:hover){.pri:hover,.sec:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,27,45,.12)}.crd:hover,.person:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,27,45,.09)}}
+.pri:active,.sec:active{transform:scale(.97)}
+#toast{transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.3,1.2);transform:translateY(16px)}#toast.on{transform:none}
+.ghostfly{position:fixed;z-index:60;pointer-events:none;margin:0;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px rgba(15,27,45,.22);overflow:hidden;transform-origin:center}
+.ghostfly.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;font-size:14px;color:var(--ink)}
+.card,.cos,.bal{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.card:nth-of-type(2){animation-delay:.06s}.dlbar{animation:rise .5s .12s cubic-bezier(.2,.8,.2,1) both}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:12.5px}.stack td:empty{display:none}.stack tfoot td{border:0}.stack td.num,.stack td.n{direction:rtl;text-align:start}.stats b{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
-<header class="top"><div class="row"><div><h1>نظام العهدة</h1><div class="who" id="who">جارٍ التحميل…</div></div><div class="hr"><div class="blogo" id="blogo" hidden><img id="blogoImg" alt=""></div><nav id="tabs" hidden><button data-tab="mine" aria-pressed="true">عهدتي</button><button data-tab="all" aria-pressed="false">كل الموظفين</button></nav></div></div>
+<header class="top"><div class="row"><div><h1>نظام العهدة</h1><div class="who" id="who">جارٍ التحميل…</div></div><div class="hr"><div class="blogo" id="blogo" hidden><img id="blogoImg" alt=""></div><button type="button" class="thm" id="bTheme" aria-label="تبديل الوضع الليلي والنهاري" title="الوضع الليلي"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><mask id="thmMask"><rect x="0" y="0" width="24" height="24" fill="#fff"/><circle class="mc" cx="24" cy="10" r="6" fill="#000"/></mask><circle class="sun" cx="12" cy="12" r="5.2" mask="url(#thmMask)" fill="currentColor"/><g class="rays" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.6" y1="4.6" x2="6" y2="6"/><line x1="18" y1="18" x2="19.4" y2="19.4"/><line x1="4.6" y1="19.4" x2="6" y2="18"/><line x1="18" y1="6" x2="19.4" y2="4.6"/></g></svg></button><nav id="tabs" hidden><button data-tab="mine" aria-pressed="true">عهدتي</button><button data-tab="all" aria-pressed="false">كل الموظفين</button></nav></div></div>
 <div class="cos" id="cos" role="toolbar" aria-label="الشركات"></div>
 <section class="bal" id="bal"><div class="k" id="balK">الباقي معك من العهدة</div><div class="big"><span class="num" id="remain">0.00</span><small>ر.س</small></div><div class="meter"><i id="meter" style="width:0"></i></div>
 <div class="stats"><div>المستلم<b class="num" id="sRec">0.00</b></div><div>المصروف<b class="num" id="sSpent">0.00</b></div><div>الفواتير<b class="num" id="sCount">0</b></div></div><div class="allco" id="allCo" hidden></div></section></header>
@@ -252,7 +276,7 @@ let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
 let viewUid=null,entries=[],unE=null,unP=null,unMe=null,people=[],names={},myLabel='',pending=null,delId=null;
 const demoStore={};
 let lastAttErr='';
-let invF='all',bookIds=[],bookUn=false;
+let invF='all',bookIds=[],bookUn=false,animIn=true,lastAdded=null,indPos=null;
 let myCos=[],curCo=null,afterCo=null,editId=null,attBad='',noAtt=false,pend=[],keep=[];
 let canWrite=true,myDocExists=false,nameAsked=false,skipName=false;
 let chain=Promise.resolve();const q=f=>(chain=chain.then(f,f));
@@ -290,7 +314,7 @@ function render(){
   $('#bCoDel').hidden=!(canWrite&&curCo&&curCo!=='_'&&!cur().length&&storedCos(viewUid).some(c=>c.id===curCo));
   applyBrand();
   const t=calc(cur()),mine=viewUid===me;
-  $('#remain').textContent=fmt(Math.abs(t.bal));
+  countTo($('#remain'),Math.abs(t.bal));
   $('#bal').classList.toggle('neg',t.bal<0);
   $('#balK').textContent=t.bal<0?(mine?'صرفت أكثر من العهدة · مستحق لك من الشركة':'صرف أكثر من العهدة · مستحق له من الشركة'):(mine?'الباقي معك من العهدة':'الباقي مع '+nameOf(viewUid)+' من العهدة');
   if(cn)$('#balK').textContent+=' · '+cn;if(!cl.length)$('#balK').textContent='ابدأ بإضافة الشركة اللي أرسلت لك العهدة';
@@ -306,13 +330,16 @@ function render(){
   const st=e=>isInv(e)?(e.booked?` <small class="bk">مقيّدة${e.bookRef?' · '+esc(e.bookRef):''}</small>${e.editedAt&&e.bookedTs&&e.editedAt>e.bookedTs?' <small class="ed">عُدّلت بعد القيد</small>':''}`:' <small class="nw">جديدة</small>'):'';
   const AC=canWrite||admin,del=e=>AC?`<td class="ac">${bkBtn(e)}${canEd(e)?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</td>`:'',ed=e=>e.editedAt?' <small class="ed">معدّلة</small>':'';
   const cardAct=e=>`<div class="cact">${bkBtn(e)}${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'المرفق')}</button>`:''}${canEd(e)?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</div>`;
-  const recCards=recs.length?`<div class="cards">${recs.map(e=>`<article class="crd rc"><div class="r1"><b>استلام عهدة${ed(e)}</b><b class="amt num">+${fmt(e.amount)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div>${cardAct(e)}</article>`).join('')}</div>`:'';
+  const recCards=recs.length?`<div class="cards">${recs.map((e,i)=>`<article class="crd rc${e.id===lastAdded?' flash':''}" style="--i:${i}"><div class="r1"><b>استلام عهدة${ed(e)}</b><b class="amt num">+${fmt(e.amount)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div>${cardAct(e)}</article>`).join('')}</div>`:'';
   const nNew=invs.filter(e=>!e.booked).length,nBk=invs.length-nNew;
   const shown=invF==='new'?invs.filter(e=>!e.booked):invF==='bk'?invs.filter(e=>e.booked):invs,sT={net:0,vat:0,total:0};for(const e of shown){sT.net=r2(sT.net+e.net);sT.vat=r2(sT.vat+e.vat);sT.total=r2(sT.total+e.total)}
   $('#invBar').innerHTML=invs.length?`<div class="tabs" role="tablist"><button role="tab" data-f="new" aria-pressed="${invF==='new'}" aria-selected="${invF==='new'}">الجديدة<b>${nNew}</b></button><button role="tab" data-f="bk" aria-pressed="${invF==='bk'}" aria-selected="${invF==='bk'}">المقيّدة<b>${nBk}</b></button><button role="tab" data-f="all" aria-pressed="${invF==='all'}" aria-selected="${invF==='all'}">الكل<b>${invs.length}</b></button></div>${admin&&nNew&&invF!=='bk'?`<button class="bulk" id="bBookAll">قيد كل الجديدة (${nNew})</button>`:''}`:'';
-  const invCards=shown.length?`<div class="cards">${[...shown].reverse().map(e=>`<article class="crd"><div class="r1"><b>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div>${e.attachError?`<div class="r2" style="color:var(--warn)">سبب عدم رفع المرفق: ${esc(e.attachError)}</div>`:''}<div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي ${invF==='new'?'الفواتير الجديدة':invF==='bk'?'الفواتير المقيّدة':'الفواتير'}</b><b class="num">${fmt(sT.total)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(sT.net)}</span><span>الضريبة ${fmt(sT.vat)}</span></div></div></div>`:'';
-  $('#recT').innerHTML=recs.length?`<div class="tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${AC?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}${ed(e)}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${recCards}`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
-  $('#invT').innerHTML=shown.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${shown.map((e,i)=>`<tr${e.booked?' class="isbk"':''}><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'عرض')}</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(sT.net)}</td><td class="n num">${fmt(sT.vat)}</td><td class="n num">${fmt(sT.total)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:invs.length?(invF==='new'?'<div class="empty">مفيش فواتير جديدة. كل الفواتير اتقيّدت، وتلاقيها في صفحة «المقيّدة».</div>':'<div class="empty">لسه مفيش فواتير مقيّدة.</div>'):'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
+  const AI=animIn;animIn=false;
+  const invCards=shown.length?`<div class="cards">${[...shown].reverse().map((e,i)=>`<article class="crd${e.id===lastAdded?' flash':''}" style="--i:${i}"><div class="r1"><b>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div>${e.attachError?`<div class="r2" style="color:var(--warn)">سبب عدم رفع المرفق: ${esc(e.attachError)}</div>`:''}<div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي ${invF==='new'?'الفواتير الجديدة':invF==='bk'?'الفواتير المقيّدة':'الفواتير'}</b><b class="num">${fmt(sT.total)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(sT.net)}</span><span>الضريبة ${fmt(sT.vat)}</span></div></div></div>`:'';
+  $('#recT').innerHTML=recs.length?`<div class="tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${AC?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr class="${e.id===lastAdded?'flash':''}" style="--i:${i}"><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}${ed(e)}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${recCards}`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
+  $('#invT').innerHTML=shown.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${shown.map((e,i)=>`<tr class="${e.booked?'isbk':''}${e.id===lastAdded?' flash':''}" style="--i:${i}"><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'عرض')}</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(sT.net)}</td><td class="n num">${fmt(sT.vat)}</td><td class="n num">${fmt(sT.total)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:invs.length?(invF==='new'?'<div class="empty">مفيش فواتير جديدة. كل الفواتير اتقيّدت، وتلاقيها في صفحة «المقيّدة».</div>':'<div class="empty">لسه مفيش فواتير مقيّدة.</div>'):'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
+  placeInd();for(const id of['#invT','#recT']){const el=$(id);el.classList.toggle('in',AI);if(AI)setTimeout(()=>el.classList.remove('in'),1400)}
+  if(lastAdded)setTimeout(()=>{lastAdded=null},1700);
 }
 
 function renderPeople(){
@@ -363,8 +390,8 @@ async function saveEntry(e){
 async function addEntry(e){
   if(e.type==='invoice'&&(!e.atts||!e.atts.length))delete e.atts;
   e.createdAt=Date.now();e.createdBy=me;curCo=e.co;
-  if(demo){e.id='d'+e.createdAt;(demoStore[viewUid]=demoStore[viewUid]||[]).push(e);entries=demoStore[viewUid];render();return}
-  const ref=db.collection('custody/'+viewUid+'/entries').doc();
+  if(demo){e.id='d'+e.createdAt;lastAdded=e.id;(demoStore[viewUid]=demoStore[viewUid]||[]).push(e);entries=demoStore[viewUid];render();return}
+  const ref=db.collection('custody/'+viewUid+'/entries').doc();lastAdded=ref.id;
   await ref.set(e);
   await syncParent(viewUid,entries.filter(x=>x.id!==ref.id).concat([{...e,id:ref.id}]));
 }
@@ -461,10 +488,10 @@ $('#fRec').addEventListener('submit',async ev=>{ev.preventDefault();const err=$(
 
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.addEventListener('click',ev=>{
-  const co=ev.target.closest('[data-co]');if(co){curCo=co.dataset.co;render();return}
+  const co=ev.target.closest('[data-co]');if(co){if(co.dataset.co!==curCo)animIn=true;curCo=co.dataset.co;render();return}
   if(ev.target.closest('#bCoAdd')){if(!needName())askCo();return}
   const ed_=ev.target.closest('[data-edit]');if(ed_){const e=entries.find(x=>x.id===ed_.dataset.edit);if(!e)return;if(e.type==='invoice'&&e.booked&&!admin){toast('الفاتورة مقيّدة عند المحاسب، ما ينفعش تتعدّل. تواصل معه.');return}(e.type==='receipt'?openRec:openInv)(e);return}
-  const fb=ev.target.closest('[data-f]');if(fb){invF=fb.dataset.f;render();return}
+  const fb=ev.target.closest('[data-f]');if(fb){if(fb.dataset.f!==invF)animIn=true;invF=fb.dataset.f;render();return}
   const bk=ev.target.closest('[data-book]'),ub=ev.target.closest('[data-unbook]');
   if(bk){openBook([bk.dataset.book],false);return}if(ub){openBook([ub.dataset.unbook],true);return}
   if(ev.target.closest('#bBookAll')){openBook(entries.filter(e=>e.type==='invoice'&&!e.booked&&coOf(e)===curCo).map(e=>e.id),false);return}
@@ -481,7 +508,7 @@ $('#bLabel').onclick=async()=>{const v=$('#iLabel').value.trim().replace(/\s+/g,
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{b.dataset.tab==='all'?showAll():openCustody(me)});
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)))}
 function showAll(){document.body.classList.add('list');delete document.body.dataset.brand;$('#blogo').hidden=true;setTab('all');$('#custView').hidden=true;$('#allView').hidden=false;$('#bal').hidden=true;renderPeople()}
-function openCustody(uid){document.body.classList.remove('list');setTab(uid===me?'mine':'all');$('#bal').hidden=false;loadCustody(uid)}
+function openCustody(uid){document.body.classList.remove('list');animIn=true;setTab(uid===me?'mine':'all');$('#bal').hidden=false;loadCustody(uid)}
 
 /* companies */
 function fillCo(sel){const l=cosOf(viewUid).filter(c=>c.id!=='_'||entries.some(e=>!e.co));$(sel).innerHTML=l.map(c=>`<option value="${esc(c.id)}"${c.id===curCo?' selected':''}>${esc(c.name)}</option>`).join('')}
@@ -616,12 +643,44 @@ $('#bCropOk').onclick=async()=>{if(!crop)return;const b=$('#bCropOk');b.disabled
 $('#bCropUse').onclick=()=>cropDone(crop?.out||crop?.blob||null);
 $('#bCropBack').onclick=()=>cropMode(1);
 
+/* motion helpers */
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function countTo(el,v){const from=parseFloat(el.dataset.v||'NaN');el.dataset.v=v;if(RM.matches||isNaN(from)||Math.abs(from-v)<.005){el.textContent=fmt(v);return}
+  const t0=performance.now(),d=650;cancelAnimationFrame(el._raf);const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=fmt(from+(v-from)*e);if(k<1)el._raf=requestAnimationFrame(step)};el._raf=requestAnimationFrame(step)}
+function placeInd(){const tb=$('#invBar .tabs');if(!tb)return;const a=tb.querySelector('[aria-pressed=true]');if(!a)return;let ind=tb.querySelector('.ind');if(!ind){ind=document.createElement('span');ind.className='ind';tb.prepend(ind)}
+  const to={x:a.offsetLeft,w:a.offsetWidth};if(indPos&&!RM.matches){ind.style.transition='none';ind.style.width=indPos.w+'px';ind.style.transform=`translateX(${indPos.x}px)`;ind.offsetWidth;ind.style.transition=''}
+  ind.style.width=to.w+'px';ind.style.transform=`translateX(${to.x}px)`;indPos=to}
+addEventListener('resize',()=>{indPos=null;placeInd()});
+function grab(ids){if(RM.matches)return[];const out=[];
+  for(const id of ids){const btn=[...document.querySelectorAll(`[data-book="${CSS.escape(id)}"],[data-unbook="${CSS.escape(id)}"]`)].find(b=>b.offsetParent);const el=btn?.closest('.crd,tr');if(!el)continue;
+    const r=el.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)continue;const e=entries.find(x=>x.id===id);let g;
+    if(el.tagName==='TR'){g=document.createElement('div');g.className='ghostfly row';g.innerHTML=`<b>${esc(e?.desc||'')}</b><b class="num">${fmt(e?.total||0)}</b>`}else{g=el.cloneNode(true);g.classList.add('ghostfly');g.style.animation='none'}
+    out.push({g,r});if(out.length>=8)break}
+  return out}
+function fly(gs,to){if(!gs.length)return;requestAnimationFrame(()=>{const tb=document.querySelector(`#invBar [data-f="${to}"]`);if(!tb){return}const t=tb.getBoundingClientRect(),tx=t.left+t.width/2,ty=t.top+t.height/2;
+  gs.forEach(({g,r},i)=>{Object.assign(g.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});document.body.appendChild(g);
+    const dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2),an=g.animate([{transform:'none',opacity:1},{offset:.18,transform:'translateY(-6px) scale(1.03)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.12)`,opacity:.15}],{duration:720,delay:i*70,easing:'cubic-bezier(.55,0,.25,1)',fill:'forwards'});
+    an.onfinish=()=>{g.remove();if(i===gs.length-1){const b=tb.querySelector('b');(b||tb).animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)'})}}})})}
+/* day / night */
+const TK='custody-theme';let themePref=null;
+const effTheme=()=>document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+function applyTheme(t){document.documentElement.dataset.theme=t;const b=$('#bTheme');b.setAttribute('aria-pressed',String(t==='dark'));b.title=t==='dark'?'الوضع النهاري':'الوضع الليلي';
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=getComputedStyle(document.body).getPropertyValue('--hd').trim()||'#0F1B2D'}
+try{themePref=localStorage.getItem(TK)}catch{}
+applyTheme(themePref==='dark'||themePref==='light'?themePref:effTheme());
+new MutationObserver(()=>{if(themePref&&document.documentElement.dataset.theme!==themePref)applyTheme(themePref)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('#bTheme').onclick=()=>{const nt=effTheme()==='dark'?'light':'dark';themePref=nt;try{localStorage.setItem(TK,nt)}catch{}
+  const r=$('#bTheme').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,R=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  if(!document.startViewTransition||RM.matches){applyTheme(nt);return}
+  try{const vt=document.startViewTransition(()=>applyTheme(nt));vt.ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${R}px at ${x}px ${y}px)`]},{duration:620,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{})}catch{applyTheme(nt)}};
+
 /* accountant: mark invoices as booked in the accounting system */
 function openBook(ids,un){if(!admin||!ids.length)return;bookIds=ids;bookUn=un;const n=ids.length,e=entries.find(x=>x.id===ids[0]);
   $('#bkH').textContent=un?'إلغاء القيد':(n>1?'قيد '+n+' فواتير':'تم القيد');
   $('#bkTxt').textContent=un?'الفاتورة «'+(e?.desc||'')+'» هترجع «جديدة»، والموظف يقدر يعدّلها تاني.':(n>1?'الفواتير الجديدة لـ'+nameOf(viewUid)+' في '+(coName(curCo)||'هذه العهدة')+' هتتعلّم «مقيّدة» ('+fmt(entries.filter(x=>ids.includes(x.id)).reduce((a,x)=>a+x.total,0))+' ر.س). الموظف مش هيقدر يعدّلها بعد كده.':'الفاتورة «'+(e?.desc||'')+'» ('+fmt(e?.total||0)+' ر.س) هتتعلّم «مقيّدة». الموظف مش هيقدر يعدّلها بعد كده.');
   $('#bkIn').hidden=un;$('#bkRef').value='';$('#bkDate').value=today();$('#bkErr').hidden=true;$('#bBkOk').textContent=un?'إلغاء القيد':'تأكيد القيد';$('#dBook').showModal();if(!un)$('#bkRef').focus()}
 $('#fBook').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('#bBkOk'),lbl=b.textContent,ref=$('#bkRef').value.trim(),date=$('#bkDate').value||today(),ids=[...bookIds],un=bookUn;b.disabled=true;
+  const gh=grab(ids);
   try{const now=Date.now(),upd=[];
     for(let i=0;i<ids.length;i++){const old=entries.find(x=>x.id===ids[i]);if(!old)continue;if(ids.length>1)b.textContent=(i+1)+' من '+ids.length+'…';
       const n={...old};delete n.id;delete n.bal;
@@ -630,7 +689,7 @@ $('#fBook').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('
       upd.push({...n,id:ids[i]})}
     const list=entries.map(x=>upd.find(u=>u.id===x.id)||x);
     if(demo){entries=demoStore[viewUid];render()}else await syncParent(viewUid,list);
-    $('#dBook').close();toast(un?'أُلغي القيد · رجعت لصفحة «الجديدة»':(upd.length>1?'قُيّدت '+upd.length+' فواتير · انتقلت لصفحة «المقيّدة»':'قُيّدت الفاتورة · انتقلت لصفحة «المقيّدة»'),3500)}
+    $('#dBook').close();fly(gh,un?'new':'bk');toast(un?'أُلغي القيد · رجعت لصفحة «الجديدة»':(upd.length>1?'قُيّدت '+upd.length+' فواتير · انتقلت لصفحة «المقيّدة»':'قُيّدت الفاتورة · انتقلت لصفحة «المقيّدة»'),3500)}
   catch(x){const e=$('#bkErr');e.hidden=false;e.textContent=failMsg(x)}finally{b.disabled=false;b.textContent=lbl}});
 
 /* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
