@@ -53,6 +53,12 @@ th{font-size:12.5px;color:var(--mute);font-weight:600}td.n,th.n{text-align:left}
 tfoot td{font-weight:600;color:var(--ink);border-bottom:0;border-top:2px solid var(--ink)}
 .empty{color:var(--mute);font-size:14px;padding:14px 4px}
 .lnk{background:none;border:0;color:var(--teal);text-decoration:underline;cursor:pointer;padding:0;min-height:32px}
+.flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.flt button{min-height:38px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;padding:0 14px;cursor:pointer}
+.flt button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:600}.flt .bulk{margin-inline-start:auto;background:var(--teal)!important;border-color:var(--teal)!important;color:light-dark(#fff,#0F1B2D)!important;font-weight:600}
+.bk{display:inline-block;font-size:11px;color:light-dark(#1F6B33,#7FD08E);background:light-dark(#E5F4E8,#16301C);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:600}
+.nw{display:inline-block;font-size:11px;color:light-dark(#8A5300,#F2B45C);background:light-dark(#FFF1D6,#2b2213);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:600}
+.person .nwc{margin-top:8px;font-size:13px;font-weight:600;color:var(--warn)}
+tr.isbk td{background:light-dark(#F7FBF8,#101a13)}
 .na{display:inline-block;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:400}
 .ed{display:inline-block;font-size:11px;color:var(--warn);background:var(--warnbg);border-radius:99px;padding:0 7px;margin-inline-start:4px;font-weight:500}.ac{white-space:nowrap}.ac .lnk{margin-inline-end:10px}
 .del{background:none;border:0;color:var(--bad);cursor:pointer;font-size:13px;min-height:32px}
@@ -165,7 +171,7 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div id="blockMsg"></div><div id="status"></div>
 <div class="label" id="labelRow" hidden>الاسم في التقرير:<input id="iLabel" maxlength="60" placeholder="اسم الموظف"><button class="sec" id="bLabel">حفظ</button></div>
 <section class="card"><h2>العهدة المستلمة<span id="recN"></span></h2><div id="recT"></div></section>
-<section class="card"><h2>الفواتير<span>الباقي يُحسب بعد كل فاتورة</span></h2><div id="invT"></div></section>
+<section class="card"><h2>الفواتير<span>الباقي يُحسب بعد كل فاتورة</span></h2><div class="flt" id="invBar"></div><div id="invT"></div></section>
 <div class="dlbar"><div><b>تنزيل كشف العهدة</b><span>PDF لكل شركة لوحدها · Excel فيه كل الشركات، كل شركة في ورقة</span></div><div class="acts"><button class="sec" id="bView">عرض التقرير</button><button class="sec" id="bXls">تنزيل Excel</button><button class="pri" id="bPdf">تنزيل PDF</button></div></div>
 </div>
 <div id="allView" hidden><h2 style="font-size:18px;margin:4px 0 12px">عُهد الموظفين</h2><div class="people" id="people"></div></div>
@@ -220,6 +226,13 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <p class="err" id="cropErr" hidden></p>
 <div class="acts" id="cropA1"><button class="pri" id="bCropOk">قص</button><button class="sec" id="bCropRaw">الصورة كما هي</button></div>
 <div class="acts" id="cropA2" hidden><button class="pri" id="bCropUse">استخدام الصورة</button><button class="sec" id="bCropBack">تعديل الأركان</button></div></div></dialog>
+<dialog id="dBook"><form id="fBook" novalidate>
+<h2 id="bkH">تم القيد</h2><p id="bkTxt" style="margin:0;color:var(--mute);font-size:14.5px"></p>
+<div id="bkIn"><label class="f"><span>رقم القيد في النظام المحاسبي <span class="opt">(اختياري)</span></span><input id="bkRef" maxlength="40" autocomplete="off"></label>
+<label class="f" style="margin-top:10px">تاريخ القيد<input type="date" id="bkDate"></label></div>
+<p class="err" id="bkErr" hidden></p>
+<div class="acts"><button class="pri" id="bBkOk">تأكيد القيد</button><button type="button" class="ghost" data-close>إلغاء</button></div>
+</form></dialog>
 <dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
 <dialog id="dDel"><div class="dlg"><h2>حذف القيد؟</h2><p id="delTxt" style="margin:0"></p><div class="acts"><button class="pri" id="bDelOk" style="background:var(--bad)">حذف</button><button class="ghost" data-close>إلغاء</button></div></div></dialog>
 <div id="toast" role="status"></div><div id="stage" aria-hidden="true"></div>
@@ -239,6 +252,7 @@ let db=null,user=null,assets=null,dl=null,me=null,admin=false,demo=false;
 let viewUid=null,entries=[],unE=null,unP=null,unMe=null,people=[],names={},myLabel='',pending=null,delId=null;
 const demoStore={};
 let lastAttErr='';
+let invF='all',bookIds=[],bookUn=false;
 let myCos=[],curCo=null,afterCo=null,editId=null,attBad='',noAtt=false,pend=[],keep=[];
 let canWrite=true,myDocExists=false,nameAsked=false,skipName=false;
 let chain=Promise.resolve();const q=f=>(chain=chain.then(f,f));
@@ -287,18 +301,24 @@ function render(){
   $('#recN').textContent=recs.length?recs.length+' دفعة':'';
   const nA=e=>attsOf(e).length,aLbl=(e,one)=>nA(e)>1?(one==='عرض'?'عرض ('+nA(e)+')':'المرفقات ('+nA(e)+')'):one;
   const noA=e=>e.type==='invoice'&&!nA(e)?(e.attachError?' <small class="ed">المرفق لم يُرفع</small>':' <small class="na">بدون مرفق</small>'):'';
-  const AC=canWrite||admin,del=e=>AC?`<td class="ac">${canWrite?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</td>`:'',ed=e=>e.editedAt?' <small class="ed">معدّلة</small>':'';
-  const cardAct=e=>`<div class="cact">${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'المرفق')}</button>`:''}${canWrite?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</div>`;
+  const isInv=e=>e.type==='invoice',canEd=e=>canWrite&&(admin||!(isInv(e)&&e.booked));
+  const bkBtn=e=>admin&&isInv(e)?(e.booked?`<button class="lnk" data-unbook="${esc(e.id)}">إلغاء القيد</button>`:`<button class="lnk" data-book="${esc(e.id)}" style="font-weight:600">تم القيد</button>`):'';
+  const st=e=>isInv(e)?(e.booked?` <small class="bk">مقيّدة${e.bookRef?' · '+esc(e.bookRef):''}</small>${e.editedAt&&e.bookedTs&&e.editedAt>e.bookedTs?' <small class="ed">عُدّلت بعد القيد</small>':''}`:' <small class="nw">جديدة</small>'):'';
+  const AC=canWrite||admin,del=e=>AC?`<td class="ac">${bkBtn(e)}${canEd(e)?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</td>`:'',ed=e=>e.editedAt?' <small class="ed">معدّلة</small>':'';
+  const cardAct=e=>`<div class="cact">${bkBtn(e)}${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'المرفق')}</button>`:''}${canEd(e)?`<button class="lnk" data-edit="${esc(e.id)}">تعديل</button>`:''}${admin?`<button class="del" data-del="${esc(e.id)}">حذف</button>`:''}</div>`;
   const recCards=recs.length?`<div class="cards">${recs.map(e=>`<article class="crd rc"><div class="r1"><b>استلام عهدة${ed(e)}</b><b class="amt num">+${fmt(e.amount)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.note?`<span>${esc(e.note)}</span>`:''}</div>${cardAct(e)}</article>`).join('')}</div>`:'';
-  const invCards=invs.length?`<div class="cards">${[...invs].reverse().map(e=>`<article class="crd"><div class="r1"><b>${esc(e.desc)}${ed(e)}${noA(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div>${e.attachError?`<div class="r2" style="color:var(--warn)">سبب عدم رفع المرفق: ${esc(e.attachError)}</div>`:''}<div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي الفواتير</b><b class="num">${fmt(t.spent)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(t.net)}</span><span>الضريبة ${fmt(t.vat)}</span></div></div></div>`:'';
+  const nNew=invs.filter(e=>!e.booked).length,nBk=invs.length-nNew;if(invF==='new'&&!nNew||invF==='bk'&&!nBk)invF='all';
+  const shown=invF==='new'?invs.filter(e=>!e.booked):invF==='bk'?invs.filter(e=>e.booked):invs,sT={net:0,vat:0,total:0};for(const e of shown){sT.net=r2(sT.net+e.net);sT.vat=r2(sT.vat+e.vat);sT.total=r2(sT.total+e.total)}
+  $('#invBar').innerHTML=invs.length?`<button data-f="all" aria-pressed="${invF==='all'}">الكل (${invs.length})</button><button data-f="new" aria-pressed="${invF==='new'}">جديدة (${nNew})</button><button data-f="bk" aria-pressed="${invF==='bk'}">مقيّدة (${nBk})</button>${admin&&nNew?`<button class="bulk" id="bBookAll">قيد كل الجديدة (${nNew})</button>`:''}`:'';
+  const invCards=shown.length?`<div class="cards">${[...shown].reverse().map(e=>`<article class="crd"><div class="r1"><b>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</b><b class="amt num">${fmt(e.total)}</b></div><div class="r2"><span class="num">${esc(e.date)}</span>${e.invNo?`<span>رقم ${esc(e.invNo)}</span>`:''}<span>${e.vat?'ضريبة '+fmt(e.vat):'بدون ضريبة'}</span></div>${e.attachError?`<div class="r2" style="color:var(--warn)">سبب عدم رفع المرفق: ${esc(e.attachError)}</div>`:''}<div class="r3"><span>الباقي بعدها</span><span class="num">${fmt(e.bal)}</span></div>${cardAct(e)}</article>`).join('')}<div class="crd tot"><div class="r1"><b>إجمالي ${invF==='new'?'الفواتير الجديدة':invF==='bk'?'الفواتير المقيّدة':'الفواتير'}</b><b class="num">${fmt(sT.total)}</b></div><div class="r2"><span>بدون ضريبة ${fmt(sT.net)}</span><span>الضريبة ${fmt(sT.vat)}</span></div></div></div>`:'';
   $('#recT').innerHTML=recs.length?`<div class="tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th class="n">المبلغ</th><th>ملاحظة</th>${AC?'<th></th>':''}</tr></thead><tbody>${recs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td class="n num">${fmt(e.amount)}</td><td>${esc(e.note||'')}${ed(e)}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td>الإجمالي</td><td class="n num">${fmt(t.rec)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${recCards}`:'<div class="empty">لم تُسجَّل عهدة بعد. اضغط «استلام عهدة» واكتب المبلغ وتاريخ استلامه.</div>';
-  $('#invT').innerHTML=invs.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${invs.map((e,i)=>`<tr><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}${noA(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'عرض')}</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(t.net)}</td><td class="n num">${fmt(t.vat)}</td><td class="n num">${fmt(t.spent)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
+  $('#invT').innerHTML=shown.length?`<div class="scroll tbl"><table class="stack"><thead><tr><th>م</th><th>التاريخ</th><th>رقم الفاتورة</th><th>البيان</th><th class="n">بدون ضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th><th class="n">الباقي بعدها</th><th>المرفق</th>${AC?'<th></th>':''}</tr></thead><tbody>${shown.map((e,i)=>`<tr${e.booked?' class="isbk"':''}><td>${i+1}</td><td class="num">${esc(e.date)}</td><td>${esc(e.invNo||'—')}</td><td>${esc(e.desc)}${ed(e)}${noA(e)}${st(e)}</td><td class="n num">${fmt(e.net)}</td><td class="n num">${fmt(e.vat)}</td><td class="n num"><b>${fmt(e.total)}</b></td><td class="n num">${fmt(e.bal)}</td><td>${nA(e)?`<button class="lnk" data-att="${esc(e.id)}">${aLbl(e,'عرض')}</button>`:'—'}</td>${del(e)}</tr>`).join('')}</tbody><tfoot><tr><td></td><td></td><td></td><td>الإجمالي</td><td class="n num">${fmt(sT.net)}</td><td class="n num">${fmt(sT.vat)}</td><td class="n num">${fmt(sT.total)}</td><td class="n num">${fmt(t.bal)}</td><td></td>${AC?'<td></td>':''}</tr></tfoot></table></div>${invCards}`:invs.length?'<div class="empty">لا توجد فواتير في هذا الاختيار.</div>':'<div class="empty">لا توجد فواتير بعد. اضغط «إضافة فاتورة».</div>';
 }
 
 function renderPeople(){
   const el=$('#people');
   if(!people.length){el.innerHTML='<div class="empty">لم يسجّل أي موظف عهدة بعد. شارك الصفحة مع الموظفين، وعند أول قيد يظهر هنا.</div>';return}
-  el.innerHTML=[...people].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(p=>`<button class="person" data-uid="${esc(p.id)}"><h3>${esc(nameOf(p.id))}</h3><dl><dt>المستلم</dt><dd class="num">${fmt(p.received||0)}</dd><dt>المصروف</dt><dd class="num">${fmt(p.spent||0)}</dd><dt>الباقي</dt><dd class="num" style="font-weight:600;color:${(p.remaining||0)<0?'var(--warn)':'var(--ink)'}">${fmt(p.remaining||0)}</dd><dt>الفواتير</dt><dd class="num">${p.count||0}</dd></dl>${(p.companies||[]).length>1?`<div class="cl">${p.companies.map(c=>`<div><span>${esc(c.name)}</span><span class="num">${fmt(p.byCo?.[c.id]?.remaining||0)}</span></div>`).join('')}</div>`:(p.companies||[]).length?`<div class="cl"><div><span>${esc(p.companies[0].name)}</span></div></div>`:''}</button>`).join('');
+  el.innerHTML=[...people].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).map(p=>`<button class="person" data-uid="${esc(p.id)}"><h3>${esc(nameOf(p.id))}</h3><dl><dt>المستلم</dt><dd class="num">${fmt(p.received||0)}</dd><dt>المصروف</dt><dd class="num">${fmt(p.spent||0)}</dd><dt>الباقي</dt><dd class="num" style="font-weight:600;color:${(p.remaining||0)<0?'var(--warn)':'var(--ink)'}">${fmt(p.remaining||0)}</dd><dt>الفواتير</dt><dd class="num">${p.count||0}</dd></dl>${p.newCount?`<div class="nwc">${p.newCount} ${p.newCount===1?'فاتورة جديدة':'فواتير جديدة'} لم تُقيَّد</div>`:''}${(p.companies||[]).length>1?`<div class="cl">${p.companies.map(c=>`<div><span>${esc(c.name)}</span><span class="num">${fmt(p.byCo?.[c.id]?.remaining||0)}</span></div>`).join('')}</div>`:(p.companies||[]).length?`<div class="cl"><div><span>${esc(p.companies[0].name)}</span></div></div>`:''}</button>`).join('');
 }
 
 async function resolveNames(ids){
@@ -320,7 +340,7 @@ function loadCustody(uid){
 
 async function syncParent(uid,list,cos){
   cos=cos||storedCos(uid);
-  const t=calc(list),body={received:t.rec,spent:t.spent,remaining:t.bal,count:t.n,updatedAt:Date.now(),companies:cos,byCo:{}};
+  const t=calc(list),body={received:t.rec,spent:t.spent,remaining:t.bal,count:t.n,newCount:list.filter(e=>e.type==='invoice'&&!e.booked).length,updatedAt:Date.now(),companies:cos,byCo:{}};
   for(const c of new Set([...cos.map(c=>c.id),...list.map(coOf)])){const r=calc(list.filter(e=>coOf(e)===c));body.byCo[c]={received:r.rec,spent:r.spent,remaining:r.bal,count:r.n}}
   const p=people.find(x=>x.id===uid);body.label=uid===me?myLabel:(p?.label||'');
   return q(()=>db.doc('custody/'+uid).set(body));
@@ -443,7 +463,11 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('di
 document.addEventListener('click',ev=>{
   const co=ev.target.closest('[data-co]');if(co){curCo=co.dataset.co;render();return}
   if(ev.target.closest('#bCoAdd')){if(!needName())askCo();return}
-  const ed_=ev.target.closest('[data-edit]');if(ed_){const e=entries.find(x=>x.id===ed_.dataset.edit);if(e)(e.type==='receipt'?openRec:openInv)(e);return}
+  const ed_=ev.target.closest('[data-edit]');if(ed_){const e=entries.find(x=>x.id===ed_.dataset.edit);if(!e)return;if(e.type==='invoice'&&e.booked&&!admin){toast('الفاتورة مقيّدة عند المحاسب، ما ينفعش تتعدّل. تواصل معه.');return}(e.type==='receipt'?openRec:openInv)(e);return}
+  const fb=ev.target.closest('[data-f]');if(fb){invF=fb.dataset.f;render();return}
+  const bk=ev.target.closest('[data-book]'),ub=ev.target.closest('[data-unbook]');
+  if(bk){openBook([bk.dataset.book],false);return}if(ub){openBook([ub.dataset.unbook],true);return}
+  if(ev.target.closest('#bBookAll')){openBook(entries.filter(e=>e.type==='invoice'&&!e.booked&&coOf(e)===curCo).map(e=>e.id),false);return}
   const at=ev.target.closest('[data-att]'),dl_=ev.target.closest('[data-del]'),pr=ev.target.closest('[data-uid]');
   if(at){const e=entries.find(x=>x.id===at.dataset.att);if(e)showAtt(e);return}
   if(dl_){delId=dl_.dataset.del;const e=entries.find(x=>x.id===delId);$('#delTxt').textContent=e?(e.type==='receipt'?'عهدة بتاريخ '+e.date+' بمبلغ '+fmt(e.amount):'فاتورة «'+e.desc+'» بمبلغ '+fmt(e.total))+' ر.س':'';$('#dDel').showModal()}
@@ -592,6 +616,23 @@ $('#bCropOk').onclick=async()=>{if(!crop)return;const b=$('#bCropOk');b.disabled
 $('#bCropUse').onclick=()=>cropDone(crop?.out||crop?.blob||null);
 $('#bCropBack').onclick=()=>cropMode(1);
 
+/* accountant: mark invoices as booked in the accounting system */
+function openBook(ids,un){if(!admin||!ids.length)return;bookIds=ids;bookUn=un;const n=ids.length,e=entries.find(x=>x.id===ids[0]);
+  $('#bkH').textContent=un?'إلغاء القيد':(n>1?'قيد '+n+' فواتير':'تم القيد');
+  $('#bkTxt').textContent=un?'الفاتورة «'+(e?.desc||'')+'» هترجع «جديدة»، والموظف يقدر يعدّلها تاني.':(n>1?'الفواتير الجديدة لـ'+nameOf(viewUid)+' في '+(coName(curCo)||'هذه العهدة')+' هتتعلّم «مقيّدة» ('+fmt(entries.filter(x=>ids.includes(x.id)).reduce((a,x)=>a+x.total,0))+' ر.س). الموظف مش هيقدر يعدّلها بعد كده.':'الفاتورة «'+(e?.desc||'')+'» ('+fmt(e?.total||0)+' ر.س) هتتعلّم «مقيّدة». الموظف مش هيقدر يعدّلها بعد كده.');
+  $('#bkIn').hidden=un;$('#bkRef').value='';$('#bkDate').value=today();$('#bkErr').hidden=true;$('#bBkOk').textContent=un?'إلغاء القيد':'تأكيد القيد';$('#dBook').showModal();if(!un)$('#bkRef').focus()}
+$('#fBook').addEventListener('submit',async ev=>{ev.preventDefault();const b=$('#bBkOk'),lbl=b.textContent,ref=$('#bkRef').value.trim(),date=$('#bkDate').value||today(),ids=[...bookIds],un=bookUn;b.disabled=true;
+  try{const now=Date.now(),upd=[];
+    for(let i=0;i<ids.length;i++){const old=entries.find(x=>x.id===ids[i]);if(!old)continue;if(ids.length>1)b.textContent=(i+1)+' من '+ids.length+'…';
+      const n={...old};delete n.id;delete n.bal;
+      if(un){for(const k of['booked','bookedAt','bookedBy','bookRef','bookedTs'])delete n[k]}else Object.assign(n,clean({booked:true,bookedAt:date,bookedBy:me,bookRef:ref,bookedTs:now}));
+      if(demo){demoStore[viewUid]=(demoStore[viewUid]||[]).map(x=>x.id===ids[i]?{...n,id:ids[i]}:x)}else await q(()=>db.doc('custody/'+viewUid+'/entries/'+ids[i]).set(n));
+      upd.push({...n,id:ids[i]})}
+    const list=entries.map(x=>upd.find(u=>u.id===x.id)||x);
+    if(demo){entries=demoStore[viewUid];render()}else await syncParent(viewUid,list);
+    $('#dBook').close();toast(un?'أُلغي القيد':(upd.length>1?'قُيّدت '+upd.length+' فواتير':'قُيّدت الفاتورة'))}
+  catch(x){const e=$('#bkErr');e.hidden=false;e.textContent=failMsg(x)}finally{b.disabled=false;b.textContent=lbl}});
+
 /* attachment viewer: images inline, PDFs drawn page by page (Android cannot open PDFs in the page) */
 let attCur=null;
 async function pdfjs(){await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');await lib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
@@ -648,16 +689,16 @@ $('#bXls').onclick=async()=>{
   const s0=X.utils.aoa_to_sheet(summ);s0['!cols']=[{wch:26},{wch:16},{wch:16},{wch:12},{wch:14}];X.utils.book_append_sheet(wb,s0,sheetSafe('الملخص',used));
   for(const c of cl){const t=calc(entries.filter(e=>coOf(e)===c.id));
     const led=[['كشف حساب عهدة'],['الموظف',who],['الشركة',c.name],['تاريخ الكشف',today()],[],
-      ['م','التاريخ','البيان','رقم الفاتورة','مدين (عهدة مستلمة)','دائن (مصروف)','منها ضريبة','الصافي','مرفق']];
-    t.rows.forEach((e,i)=>led.push(e.type==='receipt'?[i+1,e.date,'استلام عهدة'+(e.note?' · '+e.note:''),'',e.amount,'','',e.bal,'']:[i+1,e.date,e.desc,e.invNo||'','',e.total,e.vat||'',e.bal,attsOf(e).length?(attsOf(e).length>1?attsOf(e).length+' مرفقات':'يوجد'):'']));
+      ['م','التاريخ','البيان','رقم الفاتورة','مدين (عهدة مستلمة)','دائن (مصروف)','منها ضريبة','الصافي','مرفق','الحالة','رقم القيد']];
+    t.rows.forEach((e,i)=>led.push(e.type==='receipt'?[i+1,e.date,'استلام عهدة'+(e.note?' · '+e.note:''),'',e.amount,'','',e.bal,'']:[i+1,e.date,e.desc,e.invNo||'','',e.total,e.vat||'',e.bal,attsOf(e).length?(attsOf(e).length>1?attsOf(e).length+' مرفقات':'يوجد'):'',e.booked?'مقيّدة '+(e.bookedAt||''):'جديدة',e.bookRef||'']));
     led.push(['','','الإجمالي','',t.rec,t.spent,t.vat,t.bal,'']);
     led.push([],[t.bal<0?'مستحق للموظف':'الصافي مع الموظف','','',Math.abs(t.bal)],[],[],
       ['توقيع الموظف','',who,'','','توقيع المدير المالي'],['التوقيع','','..................','','','التوقيع','','..................'],['التاريخ','','..................','','','التاريخ','','..................']);
-    const sh=X.utils.aoa_to_sheet(led);sh['!cols']=[{wch:6},{wch:12},{wch:36},{wch:14},{wch:18},{wch:15},{wch:12},{wch:14},{wch:7}];X.utils.book_append_sheet(wb,sh,sheetSafe(c.name,used))}
-  const inv=[['م','الشركة','التاريخ','رقم الفاتورة','البيان','المبلغ بدون ضريبة','ضريبة؟','الضريبة 15%','الإجمالي']];
-  A.rows.filter(e=>e.type==='invoice').forEach((e,i)=>inv.push([i+1,coName(coOf(e)),e.date,e.invNo||'',e.desc,e.net,e.vatOn?'نعم':'لا',e.vat,e.total]));
+    const sh=X.utils.aoa_to_sheet(led);sh['!cols']=[{wch:6},{wch:12},{wch:36},{wch:14},{wch:18},{wch:15},{wch:12},{wch:14},{wch:7},{wch:18},{wch:14}];X.utils.book_append_sheet(wb,sh,sheetSafe(c.name,used))}
+  const inv=[['م','الشركة','التاريخ','رقم الفاتورة','البيان','المبلغ بدون ضريبة','ضريبة؟','الضريبة 15%','الإجمالي','الحالة','تاريخ القيد','رقم القيد']];
+  A.rows.filter(e=>e.type==='invoice').forEach((e,i)=>inv.push([i+1,coName(coOf(e)),e.date,e.invNo||'',e.desc,e.net,e.vatOn?'نعم':'لا',e.vat,e.total,e.booked?'مقيّدة':'جديدة',e.bookedAt||'',e.bookRef||'']));
   inv.push(['','','','','الإجمالي',A.net,'',A.vat,A.spent]);
-  const s2=X.utils.aoa_to_sheet(inv);s2['!cols']=[{wch:5},{wch:18},{wch:12},{wch:14},{wch:34},{wch:16},{wch:8},{wch:12},{wch:13}];X.utils.book_append_sheet(wb,s2,sheetSafe('كل الفواتير',used));
+  const s2=X.utils.aoa_to_sheet(inv);s2['!cols']=[{wch:5},{wch:18},{wch:12},{wch:14},{wch:34},{wch:16},{wch:8},{wch:12},{wch:13},{wch:10},{wch:12},{wch:14}];X.utils.book_append_sheet(wb,s2,sheetSafe('كل الفواتير',used));
   wb.Workbook={Views:[{RTL:true}]};
   await saveFile(fileBase(true)+'.xlsx',new Blob([X.write(wb,{bookType:'xlsx',type:'array'})]));
 };
