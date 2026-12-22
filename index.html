@@ -124,9 +124,9 @@ body[data-brand=dit]{--hd:#1B1650;--hdk:#B4ADEB;--hdt:#DAD6F7;--hda:#5ED6D6;--hd
 @media(max-width:700px){.wm i{width:56vw;inset-inline-end:3%;top:auto;bottom:84px;translate:none;rotate:-5deg;opacity:.42;animation-name:wmFloatM}.wm::after{opacity:0}body[data-brand=jasarah] .wm i{opacity:.34}.wm b{width:360px;height:360px;inset-inline-end:-140px;top:-160px}}
 @keyframes wmFloatM{from{translate:0 0;rotate:-7deg}to{translate:-10px -6px;rotate:-5deg}}
 .blogo{display:flex;align-items:center;height:56px;padding:7px 12px;border-radius:12px;background:#fff;border:1px solid rgba(255,255,255,.15)}.blogo img{height:100%;width:auto;display:block}
-.brands{display:grid;grid-template-columns:1fr 1fr;gap:10px;border:0;padding:0;margin:0}
+.brands{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;padding:8px 0 0;margin:0}
 .brands label{display:grid;place-items:center;gap:6px;min-height:92px;border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;font-size:13.5px;color:var(--ink);text-align:center}
-.brands label:has(input:checked){border-color:var(--teal);background:var(--tint);font-weight:600}.brands label:has(input:disabled){opacity:.45;cursor:not-allowed}
+.brands label:has(input:checked){border-color:var(--teal);background:var(--tint);font-weight:600}.brands label{position:relative}.brands label:has(input:checked:not(:disabled))::after{content:'✓';position:absolute;top:-9px;inset-inline-start:-9px;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;border:2px solid var(--card);z-index:1;font-size:13px;display:grid;place-items:center;animation:pop .2s}.brands label:has(input:disabled){opacity:.45;cursor:not-allowed}
 .brands input{position:absolute;opacity:0;pointer-events:none}.brands label:focus-within{outline:3px solid #5FB7C6;outline-offset:2px}
 .brands .lp{height:44px;display:flex;align-items:center;justify-content:center;padding:4px 10px;border-radius:8px;width:100%}.brands .lp img{max-height:100%;max-width:100%}
 #cropRes{display:flex;justify-content:center;background:#111;border-radius:12px;padding:14px}#cropRes img{max-width:100%;max-height:58vh;display:block;border-radius:4px;background:#fff}
@@ -252,7 +252,7 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 </form></dialog>
 <dialog id="dCo"><form id="fCo" novalidate>
 <h2>إضافة شركة</h2>
-<p style="margin:0;color:var(--mute);font-size:14.5px">اختر الشركة اللي أرسلت لك العهدة. كل شركة لها عهدتها ومصروفاتها وكشفها المنفصل.</p>
+<p style="margin:0;color:var(--mute);font-size:14.5px">اختر الشركة أو الشركات اللي معاك عهدة منها، تقدر تعلّم على أكتر من شركة. كل شركة لها عهدتها ومصروفاتها وكشفها المنفصل، وتتنقّل بينهم من أزرار الشركات فوق.</p>
 <fieldset class="brands" id="brands"><legend class="opt" style="padding:0;margin-bottom:6px">الشركة</legend></fieldset>
 <label class="f" id="cNameRow" hidden>اسم الشركة<input id="cName" maxlength="50" placeholder="اكتب اسم الشركة"></label>
 <p class="err" id="coErr" hidden></p>
@@ -532,19 +532,23 @@ function fillCo(sel){const l=cosOf(viewUid).filter(c=>c.id!=='_'||entries.some(e
 function needCo(then){if(!canWrite||cosOf(viewUid).length)return false;askCo(then);return true}
 function askCo(then){afterCo=then||null;$('#cName').value='';$('#coErr').hidden=true;
   const have=new Set(storedCos(viewUid).map(brandOf).filter(Boolean));
-  $('#brands').innerHTML='<legend class="opt" style="padding:0;margin-bottom:6px">الشركة</legend>'+Object.entries(BR).map(([k,b])=>`<label><input type="radio" name="brand" value="${k}"${have.has(k)?' disabled':''}><span class="lp" style="background:${b.plate}"><img alt="" src="${b.logo}"></span>${esc(b.name)}${have.has(k)?' · مضافة':''}</label>`).join('')+'<label><input type="radio" name="brand" value=""><span class="lp" style="font-size:26px;color:var(--teal)">+</span>شركة أخرى</label>';
-  const first=$('#brands input:not(:disabled)');if(first)first.checked=true;coPick();$('#dCo').showModal();first?.focus()}
-function coPick(){const v=document.querySelector('input[name=brand]:checked')?.value;$('#cNameRow').hidden=v!=='';if(v==='')$('#cName').focus()}
+  $('#brands').innerHTML='<legend class="opt" style="padding:0;margin-bottom:6px">الشركة</legend>'+Object.entries(BR).map(([k,b])=>`<label><input type="checkbox" name="brand" value="${k}"${have.has(k)?' disabled checked':''}><span class="lp" style="background:${b.plate}"><img alt="" src="${b.logo}"></span>${esc(b.name)}${have.has(k)?' · مضافة':''}</label>`).join('')+'<label><input type="checkbox" name="brand" value=""><span class="lp" style="font-size:26px;color:var(--teal)">+</span>شركة أخرى</label>';
+  const first=$('#brands input:not(:disabled)');coPick();$('#dCo').showModal();first?.focus()}
+const picked=()=>[...document.querySelectorAll('input[name=brand]:checked:not(:disabled)')].map(i=>i.value);
+function coPick(ev){const p=picked(),other=p.includes('');$('#cNameRow').hidden=!other;if(other&&ev?.target?.value==='')$('#cName').focus();
+  const n=p.length;$('#bCoSave').textContent=n>1?'إضافة '+n+' شركات':'إضافة';$('#coErr').hidden=true}
 $('#brands').addEventListener('change',coPick);
-$('#fCo').addEventListener('submit',async ev=>{ev.preventDefault();const err=$('#coErr'),bk=document.querySelector('input[name=brand]:checked')?.value;
-  if(bk===undefined){err.hidden=false;err.textContent='اختر الشركة.';return}
-  const v=bk?BR[bk].name:$('#cName').value.trim().replace(/\s+/g,' ');
-  if(v.length<2){err.hidden=false;err.textContent='اكتب اسم الشركة.';return}
-  if(storedCos(viewUid).some(c=>c.name===v)){err.hidden=false;err.textContent='هذه الشركة مضافة بالفعل.';return}
-  const c={id:'c'+Date.now().toString(36),name:v,brand:bk||(guess(v)||null)},list=[...storedCos(viewUid),c],b=$('#bCoSave');b.disabled=true;
+$('#fCo').addEventListener('submit',async ev=>{ev.preventDefault();const err=$('#coErr'),p=picked();
+  if(!p.length){err.hidden=false;err.textContent='اختر شركة واحدة على الأقل.';return}
+  const have=storedCos(viewUid),add=[],t=Date.now();
+  for(const bk of p){const v=bk?BR[bk].name:$('#cName').value.trim().replace(/\s+/g,' ');
+    if(v.length<2){err.hidden=false;err.textContent='اكتب اسم الشركة الأخرى.';return}
+    if(have.some(c=>c.name===v)||add.some(c=>c.name===v)){err.hidden=false;err.textContent='«'+v+'» مضافة بالفعل.';return}
+    add.push({id:'c'+(t+add.length).toString(36),name:v,brand:bk||(guess(v)||null)})}
+  const list=[...have,...add],b=$('#bCoSave');b.disabled=true;
   try{if(viewUid===me)myCos=list;
-    if(!demo)await syncParent(viewUid,entries,list);else if(viewUid!==me){const p=people.find(x=>x.id===viewUid);if(p)p.companies=list}
-    curCo=c.id;$('#dCo').close();render();toast('أُضيفت '+v);const f=afterCo;afterCo=null;if(f)f()}
+    if(!demo)await syncParent(viewUid,entries,list);else if(viewUid!==me){const q=people.find(x=>x.id===viewUid);if(q)q.companies=list}
+    curCo=add[0].id;animIn=true;$('#dCo').close();render();toast(add.length>1?'أُضيفت '+add.map(c=>c.name).join(' و')+' · اختار الشركة من الأزرار فوق':'أُضيفت '+add[0].name,3500);const f=afterCo;afterCo=null;if(f)f()}
   catch(x){err.hidden=false;err.textContent=failMsg(x)}finally{b.disabled=false}});
 $('#bCoDel').onclick=async()=>{const id=curCo,list=storedCos(viewUid).filter(c=>c.id!==id);
   try{if(viewUid===me)myCos=list;if(!demo)await syncParent(viewUid,entries,list);curCo=null;render();toast('حُذفت الشركة')}catch(x){toast(failMsg(x))}};
