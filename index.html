@@ -208,7 +208,7 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div class="stats"><div>المستلم<b class="num" id="sRec">0.00</b></div><div>المصروف<b class="num" id="sSpent">0.00</b></div><div>الفواتير<b class="num" id="sCount">0</b></div></div><div class="allco" id="allCo" hidden></div></section></header>
 <main>
 <div id="custView">
-<div class="acts" id="acts"><button class="pri" id="bInv">+ إضافة فاتورة</button><button class="sec" id="bRec">+ استلام عهدة</button><span class="spacer"></span><button class="ghost" id="bCoDel" hidden>حذف هذه الشركة</button><button class="ghost" id="bBack" hidden>رجوع للقائمة</button></div>
+<div class="acts" id="acts"><button class="pri" id="bInv">+ إضافة فاتورة</button><button class="sec" id="bRec">+ استلام عهدة</button><span class="spacer"></span><button class="ghost" id="bCoDel" hidden>حذف هذه الشركة</button><button class="ghost" id="bAccDel" hidden style="color:var(--bad)">حذف حساب العهدة</button><button class="ghost" id="bBack" hidden>رجوع للقائمة</button></div>
 <div id="blockMsg"></div><div id="status"></div>
 <div class="label" id="labelRow" hidden>الاسم في التقرير:<input id="iLabel" maxlength="60" placeholder="اسم الموظف"><button class="sec" id="bLabel">حفظ</button></div>
 <section class="card"><h2>العهدة المستلمة<span id="recN"></span></h2><div id="recT"></div></section>
@@ -275,6 +275,14 @@ html{-webkit-tap-highlight-color:transparent}button,label,a{touch-action:manipul
 <div class="acts"><button class="pri" id="bBkOk">تأكيد القيد</button><button type="button" class="ghost" data-close>إلغاء</button></div>
 </form></dialog>
 <dialog id="dBox"><div class="dlg"><h2 id="boxH" style="font-size:16px">مرفق الفاتورة</h2><div id="box"></div><div class="acts"><button class="pri" id="bAttDl">تنزيل PDF</button><button class="sec" data-close>إغلاق</button></div></div></dialog>
+<dialog id="dAcc"><form id="fAcc" novalidate><h2>حذف حساب العهدة؟</h2>
+<p id="accTxt" style="margin:0"></p>
+<p class="err" id="accWarn" hidden style="display:block"></p>
+<p style="margin:0;color:var(--mute);font-size:14px">هيتمسح كل شيء في الحساب ده: استلامات العهدة والفواتير والمرفقات في كل الشركات، ومش هينفع ترجّعهم. لو الموظف فتح الصفحة تاني هيبدأ من الأول.</p>
+<p style="margin:0;color:var(--mute);font-size:14px">نزّل كشف PDF أو Excel الأول لو محتاجه.</p>
+<label class="f"><span>للتأكيد اكتب كلمة «<b>حذف</b>»</span><input id="accConf" autocomplete="off" placeholder="حذف"></label>
+<p class="err" id="accErr" hidden></p>
+<div class="acts"><button class="pri" id="bAccOk" style="background:var(--bad)" disabled>حذف الحساب نهائيًا</button><button type="button" class="ghost" data-close>إلغاء</button></div></form></dialog>
 <dialog id="dDel"><div class="dlg"><h2>حذف القيد؟</h2><p id="delTxt" style="margin:0"></p><div class="acts"><button class="pri" id="bDelOk" style="background:var(--bad)">حذف</button><button class="ghost" data-close>إلغاء</button></div></div></dialog>
 <div id="toast" role="status"></div><div id="stage" aria-hidden="true"></div>
 
@@ -373,7 +381,7 @@ async function resolveNames(ids){
 function loadCustody(uid){
   if(viewUid!==uid)curCo=null;viewUid=uid;entries=[];if(unE)unE();
   $('#allView').hidden=true;$('#custView').hidden=false;
-  $('#bBack').hidden=!(admin&&uid!==me);$('#labelRow').hidden=uid!==me;
+  $('#bBack').hidden=!(admin&&uid!==me);$('#bAccDel').hidden=!admin;$('#labelRow').hidden=uid!==me;
   $('#bInv').hidden=$('#bRec').hidden=false;
   if(demo){entries=demoStore[uid]||[];render();return}
   $('#status').innerHTML='';
@@ -521,6 +529,28 @@ $('#bDelOk').onclick=async()=>{const id=delId;$('#dDel').close();if(!id)return;
   if(demo){demoStore[viewUid]=(demoStore[viewUid]||[]).filter(x=>x.id!==id);entries=demoStore[viewUid];render();return}
   try{await db.doc('custody/'+viewUid+'/entries/'+id).delete();await syncParent(viewUid,entries.filter(x=>x.id!==id));toast('حُذف القيد')}catch(x){toast(failMsg(x))}};
 $('#bBack').onclick=()=>showAll();
+/* accountant: remove a whole custody account (all companies, entries and attachments) */
+$('#bAccDel').onclick=()=>{if(!admin)return;const t=calc(entries),nm=nameOf(viewUid)||'هذا الموظف';
+  $('#accTxt').innerHTML='حساب عهدة <b>'+esc(nm)+'</b>: '+entries.filter(e=>e.type==='receipt').length+' استلام، و'+entries.filter(e=>e.type==='invoice').length+' فاتورة.';
+  const w=$('#accWarn');w.hidden=Math.abs(t.bal)<.005&&!entries.some(e=>e.type==='invoice'&&!e.booked);
+  w.textContent=[Math.abs(t.bal)>=.005?'لسه فيه باقي في العهدة '+fmt(t.bal)+' ر.س.':'',entries.some(e=>e.type==='invoice'&&!e.booked)?'فيه فواتير جديدة لسه ما اتقيّدتش.':''].filter(Boolean).join(' ');
+  $('#accConf').value='';$('#accErr').hidden=true;$('#bAccOk').disabled=true;$('#dAcc').showModal();$('#accConf').focus()};
+$('#accConf').addEventListener('input',()=>{$('#bAccOk').disabled=$('#accConf').value.trim()!=='حذف'});
+$('#fAcc').addEventListener('submit',async ev=>{ev.preventDefault();if(!admin||$('#accConf').value.trim()!=='حذف')return;
+  const uid=viewUid,list=[...entries],b=$('#bAccOk'),err=$('#accErr'),nm=nameOf(uid)||'الموظف';b.disabled=true;b.textContent='جارٍ الحذف…';
+  try{if(demo){delete demoStore[uid];entries=[]}
+    else{const col=db.collection('custody/'+uid+'/entries');
+      try{if(typeof col.get==='function'){const sn=await col.get(),seen=new Set(list.map(e=>e.id));for(const d of sn.docs)if(!seen.has(d.id))list.push({id:d.id,...d.data()})}}catch{}
+      if(unE){unE();unE=null}
+      for(let i=0;i<list.length;i+=20)await Promise.all(list.slice(i,i+20).map(e=>db.doc('custody/'+uid+'/entries/'+e.id).delete()));
+      const ids=list.flatMap(e=>attsOf(e).map(a=>a.id)).filter(Boolean);
+      if(assets?.delete)for(const id of ids){try{await assets.delete(id)}catch{}}
+      await db.doc('custody/'+uid).delete();people=people.filter(p=>p.id!==uid);entries=[]}
+    $('#dAcc').close();
+    if(uid===me){myCos=[];curCo=null;loadCustody(me)}else showAll();
+    toast('اتحذف حساب عهدة '+nm,3500)}
+  catch(x){err.hidden=false;err.textContent=failMsg(x);if(!demo&&!unE)loadCustody(uid)}
+  finally{b.textContent='حذف الحساب نهائيًا';b.disabled=$('#accConf').value.trim()!=='حذف'}});
 $('#bLabel').onclick=async()=>{const v=$('#iLabel').value.trim().replace(/\s+/g,' ');if(v.length<3&&!admin){toast('اكتب اسمك الكامل');return}try{await saveLabel(v);toast('حُفظ الاسم')}catch(x){toast(failMsg(x))}};
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{b.dataset.tab==='all'?showAll():openCustody(me)});
 function setTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)))}
